@@ -6,7 +6,8 @@ function renderAdminLists(){
  $("issue-list").replaceChildren();
  adminData.issues.filter(i=>(i.title+" "+i.edition_number).toLowerCase().includes(qIssue)).forEach(i=>{
   const row=node("article","admin-row"),main=node("div","admin-row-main"),title=node("strong","", "Nr. "+i.edition_number+" · "+i.title),meta=node("span","admin-row-meta",(i.published?"Veröffentlicht":"Entwurf")+" · "+new Date(i.created_at).toLocaleDateString("de-DE"));
-  main.append(title,meta);const actions=node("div","admin-row-actions");
+  main.append(title,meta);if(i.description)main.append(node("span","admin-row-meta",i.description));const actions=node("div","admin-row-actions");
+  const edit=node("button","secondary","Bearbeiten");edit.type="button";edit.addEventListener("click",async()=>{const title=prompt("Titel der Ausgabe:",i.title);if(title===null)return;const edition_number=prompt("Ausgabennummer:",String(i.edition_number));if(edition_number===null)return;const description=prompt("Kurzbeschreibung:",i.description||"");if(description===null)return;edit.disabled=true;const z=await adminCall("admin-issue-update",{id:i.id,title,edition_number:Number(edition_number),description});if(z.error)alert(z.error);await loadAdmin()});
   const toggle=node("button","secondary",i.published?"Offline nehmen":"Veröffentlichen");toggle.type="button";toggle.addEventListener("click",async()=>{toggle.disabled=true;const z=await adminCall("admin-publish",{id:i.id,published:!i.published});if(z.error)alert(z.error);await loadAdmin()});
   const del=node("button","secondary danger","Löschen");del.type="button";del.addEventListener("click",async()=>{if(!confirm("Diese Ausgabe samt PDF dauerhaft löschen?"))return;del.disabled=true;const z=await adminCall("admin-issue-delete",{id:i.id});if(z.error)alert(z.error);await loadAdmin()});
   actions.append(toggle,del);row.append(main,actions);$("issue-list").append(row)
