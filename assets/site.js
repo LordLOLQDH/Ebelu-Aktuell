@@ -44,6 +44,26 @@ async function loadAdmin(){
 }
 document.querySelectorAll("[data-admin-tab]").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===tab));document.querySelectorAll("[data-admin-panel]").forEach(x=>x.classList.toggle("active",x.dataset.adminPanel===tab.dataset.adminTab))}));
 $("refresh-admin")?.addEventListener("click",()=>loadAdmin());
+ $("sync-school-docs")?.addEventListener("click",async()=>{
+  const button=$("sync-school-docs"),feedback=$("school-docs-feedback");
+  if(!adminSession){feedback.textContent="Bitte zuerst anmelden.";return}
+  button.disabled=true;let offset=0,done=0,total=0,ok=0,failed=0;
+  try{
+   do{
+    button.textContent="Dokumente einlesen …";
+    feedback.textContent="Offizielle PDFs werden geladen und auf Text geprüft. Bisher: "+done+(total?" / "+total:"");
+    const result=await adminCall("admin-documents-sync",{offset});
+    if(result.error)throw new Error(result.error);
+    total=result.total||total;
+    for(const item of result.results||[]){done++;if(item.status==="complete"||item.status==="partial")ok++;else failed++}
+    offset=result.nextOffset;
+    button.textContent="Eingelesen: "+done+" / "+total;
+   }while(offset!==null&&offset!==undefined);
+   feedback.textContent="Synchronisierung abgeschlossen: "+ok+" PDFs mit lesbarem Text, "+failed+" PDFs ohne erfolgreichen Textextrakt. Nicht lesbare/scannte Dateien benötigen OCR oder manuelle Prüfung.";
+  }catch(err){feedback.textContent="Synchronisierung unterbrochen: "+(err.message||"Fehler")+". Klicke erneut, um den nächsten Durchlauf zu starten."}
+  finally{button.disabled=false;button.textContent="Ebelu-Dokumente erneut einlesen"}
+ });
+
 $("issue-search")?.addEventListener("input",renderAdminLists);$("voucher-search")?.addEventListener("input",renderAdminLists);
 $("voucher-create-form")?.addEventListener("submit",async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;$("voucher-admin-feedback").textContent="Persönlicher Gutschein wird erstellt …";try{const r=await adminCall("admin-voucher",{assigned_name:$("voucher-owner-name").value.trim(),assigned_email:$("voucher-owner-email").value.trim()});if(!r.code)throw new Error(r.error||"Gutschein konnte nicht erstellt werden.");$("new-voucher-result").classList.remove("hidden");$("new-voucher-code").textContent=r.code;$("new-voucher-owner").textContent="Zugeordnet zu: "+r.assigned_name+ (r.assigned_email?" · "+r.assigned_email:"");$("voucher-admin-feedback").textContent="Der Gutschein wurde angelegt.";e.target.reset();await loadAdmin()}catch(err){$("voucher-admin-feedback").textContent=err.message||"Fehler beim Erstellen."}finally{button.disabled=false}});
 $("copy-voucher-code")?.addEventListener("click",async()=>{const code=$("new-voucher-code").textContent;try{await navigator.clipboard.writeText(code);$("copy-voucher-code").textContent="Kopiert"}catch{$("copy-voucher-code").textContent="Bitte Code markieren"}});
