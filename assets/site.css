@@ -280,3 +280,7 @@ footer{background:#123a60;color:#eaf4fd}
 .admin-page .danger{color:#a13d3d}
 @media(max-width:720px){.admin-stats{grid-template-columns:repeat(2,1fr)}.admin-heading{align-items:flex-start;flex-direction:column}.admin-section{padding:14px}.admin-row{align-items:flex-start;flex-direction:column}.admin-row-actions{justify-content:flex-start}.admin-form-grid{grid-template-columns:1fr}.field-wide{grid-column:auto}}
 @media(max-width:480px){.admin-main{padding:24px 0 40px}.admin-toolbar{flex-wrap:wrap}.admin-toolbar>div{width:100%;margin-bottom:4px}.admin-tabs{gap:3px}.admin-tab{min-width:78px;padding:8px 9px;font-size:11px}.admin-list-head{align-items:flex-start;flex-direction:column}.admin-search{width:100%}.admin-result{align-items:flex-start;flex-direction:column}}
+
+/* Contact form file attachments */
+.contact-upload-field input[type=file]{width:100%;min-height:52px;padding:12px;border:1px dashed #b9cde0;border-radius:12px;background:#f7fbff;color:#29445e;font:inherit}
+.contact-upload-field .small{display:block;margin:7px 0 0;color:#687d91}
