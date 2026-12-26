@@ -130,3 +130,22 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
  form.addEventListener("submit",async e=>{e.preventDefault();const prompt=input.value.trim();if(!prompt||send.disabled)return;add(prompt,"user");history.push({role:"user",content:prompt});input.value="";send.disabled=true;send.textContent="…";const pending=add("Ich denke nach …","bot");try{const result=await call("ai-chat",{messages:history});if(!result.success)throw new Error(result.error||"Keine Antwort erhalten.");pending.innerHTML=renderMarkdown(result.answer);history.push({role:"assistant",content:result.answer});while(history.length>10)history.shift()}catch(err){pending.textContent=err.message||"Der KI-Assistent ist gerade nicht erreichbar."}finally{send.disabled=false;send.textContent="Senden";input.focus()}});
  input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 })();
+
+
+/* Pineapple checkbox: playful browser validation */
+[
+  "contact-kodex",
+  "voucher-request-kodex"
+].forEach(id=>{
+  const checkbox=$(id);
+  if(!checkbox)return;
+  checkbox.setCustomValidity("Du hast keine Wahl 😈😈 Bitte bestätige erst die Ananas-Regel!");
+  checkbox.addEventListener("change",()=>{
+    if(checkbox.checked){
+      checkbox.setCustomValidity("");
+      alert("good boyyy 😈");
+    }else{
+      checkbox.setCustomValidity("Du hast keine Wahl 😈😈 Bitte bestätige erst die Ananas-Regel!");
+    }
+  });
+});
