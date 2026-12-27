@@ -112,16 +112,29 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
  s=s.replace(/\*([^*\n]+)\*/g,"<em>$1</em>").replace(/_([^_\n]+)_/g,"<em>$1</em>");
  s=s.replace(/~~([^~]+)~~/g,"<del>$1</del>");
  s=s.replace(/@@CODE(\d+)@@/g,(_,i)=>codes[Number(i)]||"");return s}
- function renderMarkdown(text){const lines=String(text||"").replace(/\r/g,"").split("\n"),out=[];let i=0;
- while(i<lines.length){let line=lines[i];if(!line.trim()){i++;continue}
- if(/^\s*```/.test(line)){const lang=line.trim().slice(3).trim();let code=[];i++;while(i<lines.length&&!/^\s*```/.test(lines[i]))code.push(lines[i++]);if(i<lines.length)i++;out.push('<pre class="md-code"><code'+(lang?' data-language="'+escapeHTML(lang)+'"':'')+'>'+escapeHTML(code.join("\n"))+'</code></pre>');continue}
+ function renderMarkdown(text){
+ const lines=String(text||"").replace(/\r/g,"").split("\n"),out=[];let i=0;
+ const cellsOf=row=>{let value=row.trim();if(value.startsWith("|"))value=value.slice(1);if(value.endsWith("|")&&!value.endsWith("\\|"))value=value.slice(0,-1);return value.replace(/\\\|/g,"@@PIPE@@").split("|").map(cell=>cell.replace(/@@PIPE@@/g,"|").trim())};
+ const isTableLine=row=>row.includes("|");
+ const separator=row=>{const cells=cellsOf(row);return cells.length>0&&cells.every(cell=>/^:?-{3,}:?$/.test(cell))?cells.map(cell=>cell.startsWith(":")?(cell.endsWith(":")?"center":"left"):(cell.endsWith(":")?"right":"left")):null};
+ while(i<lines.length){
+ let line=lines[i];if(!line.trim()){i++;continue}
+ if(/^\s*\x60\x60\x60/.test(line)){const lang=line.trim().slice(3).trim();let code=[];i++;while(i<lines.length&&!/^\s*\x60\x60\x60/.test(lines[i]))code.push(lines[i++]);if(i<lines.length)i++;out.push('<pre class="md-code"><code'+(lang?' data-language="'+escapeHTML(lang)+'"':'')+'>'+escapeHTML(code.join("\n"))+'</code></pre>');continue}
+ if(i+1<lines.length&&isTableLine(line)&&isTableLine(lines[i+1])&&separator(lines[i+1])){
+ const headers=cellsOf(line),alignments=separator(lines[i+1]);i+=2;const rows=[];
+ while(i<lines.length&&lines[i].trim()&&isTableLine(lines[i])){rows.push(cellsOf(lines[i]));i++}
+ const th=headers.map((cell,index)=>'<th style="text-align:'+ (alignments[index]||"left") +'">'+inlineMD(cell)+'</th>').join("");
+ const body=rows.map(row=>'<tr>'+headers.map((_,index)=>'<td style="text-align:'+ (alignments[index]||"left") +'">'+inlineMD(row[index]||"")+'</td>').join("")+'</tr>').join("");
+ out.push('<div class="md-table-wrap"><table class="md-table"><thead><tr>'+th+'</tr></thead><tbody>'+body+'</tbody></table></div>');continue
+ }
  if(/^\s*([-*_])\1\1\s*$/.test(line)){out.push("<hr>");i++;continue}
  const hm=line.match(/^(#{1,6})\s+(.+)$/);if(hm){const level=hm[1].length;out.push("<h"+level+">"+inlineMD(hm[2])+"</h"+level+">");i++;continue}
  if(/^>\s?/.test(line)){let q=[];while(i<lines.length&&/^>\s?/.test(lines[i]))q.push(lines[i++].replace(/^>\s?/,""));out.push("<blockquote>"+q.map(x=>"<p>"+inlineMD(x)+"</p>").join("")+"</blockquote>");continue}
  if(/^\s*[-*+]\s+/.test(line)){let items=[];while(i<lines.length&&/^\s*[-*+]\s+/.test(lines[i]))items.push(lines[i++].replace(/^\s*[-*+]\s+/,""));out.push("<ul>"+items.map(x=>"<li>"+inlineMD(x)+"</li>").join("")+"</ul>");continue}
  if(/^\s*\d+[.)]\s+/.test(line)){let items=[];while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i]))items.push(lines[i++].replace(/^\s*\d+[.)]\s+/,""));out.push("<ol>"+items.map(x=>"<li>"+inlineMD(x)+"</li>").join("")+"</ol>");continue}
- let para=[line];i++;while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\s|>\s?|\s*[-*+]\s+|\s*\d+[.)]\s+|\s*```)/.test(lines[i]))para.push(lines[i++]);out.push("<p>"+para.map(inlineMD).join("<br>")+"</p>");
- }return out.join("")}
+ let para=[line];i++;while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\s|>\s?|\s*[-*+]\s+|\s*\d+[.)]\s+|\s*\x60\x60\x60)/.test(lines[i]))para.push(lines[i++]);out.push("<p>"+para.map(inlineMD).join("<br>")+"</p>");
+ }return out.join("")
+ }
  const add=(text,who)=>{const el=document.createElement("div");el.className="ebelu-ai-bubble "+who;if(who==="bot")el.innerHTML=renderMarkdown(text);else el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight;return el};
  const renderAttachments=()=>{attachments.replaceChildren();attachments.hidden=!chosenImages.length;chosenImages.forEach((item,index)=>{const wrap=document.createElement("div");wrap.className="ebelu-ai-attachment";const img=document.createElement("img");img.src=item.preview;img.alt="Ausgewähltes Bild "+(index+1);const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Bild entfernen");remove.addEventListener("click",()=>{chosenImages.splice(index,1);renderAttachments()});wrap.append(img,remove);attachments.append(wrap)})};
  const compressImage=file=>new Promise((resolve,reject)=>{if(!/^image\/(jpeg|png|webp)$/.test(file.type)){reject(new Error("Bitte nur JPG-, PNG- oder WebP-Bilder auswählen."));return}const reader=new FileReader();reader.onerror=()=>reject(new Error("Bild konnte nicht gelesen werden."));reader.onload=()=>{const image=new Image();image.onerror=()=>reject(new Error("Bild konnte nicht geöffnet werden."));image.onload=()=>{const scale=Math.min(1,1600/Math.max(image.width,image.height));const canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.76);if(data.length>1400000){reject(new Error("Das Bild ist zu groß. Bitte wähle ein kleineres Bild."));return}resolve({data,preview:data})};image.src=reader.result};reader.readAsDataURL(file)});
