@@ -120,8 +120,10 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
  while(i<lines.length){
  let line=lines[i];if(!line.trim()){i++;continue}
  if(/^\s*\x60\x60\x60/.test(line)){const lang=line.trim().slice(3).trim();let code=[];i++;while(i<lines.length&&!/^\s*\x60\x60\x60/.test(lines[i]))code.push(lines[i++]);if(i<lines.length)i++;out.push('<pre class="md-code"><code'+(lang?' data-language="'+escapeHTML(lang)+'"':'')+'>'+escapeHTML(code.join("\n"))+'</code></pre>');continue}
- if(i+1<lines.length&&isTableLine(line)&&isTableLine(lines[i+1])&&separator(lines[i+1])){
- const headers=cellsOf(line),alignments=separator(lines[i+1]);i+=2;const rows=[];
+ const firstPipe=line.indexOf("|"),tableHeader=line.trim().startsWith("|")?line:(firstPipe>0?line.slice(firstPipe):line),tableLead=firstPipe>0&&!line.trim().startsWith("|")?line.slice(0,firstPipe).trim():"";
+ if(i+1<lines.length&&isTableLine(tableHeader)&&isTableLine(lines[i+1])&&separator(lines[i+1])){
+ if(tableLead)out.push("<p>"+inlineMD(tableLead)+"</p>");
+ const headers=cellsOf(tableHeader),alignments=separator(lines[i+1]);i+=2;const rows=[];
  while(i<lines.length&&lines[i].trim()&&isTableLine(lines[i])){rows.push(cellsOf(lines[i]));i++}
  const th=headers.map((cell,index)=>'<th style="text-align:'+ (alignments[index]||"left") +'">'+inlineMD(cell)+'</th>').join("");
  const body=rows.map(row=>'<tr>'+headers.map((_,index)=>'<td style="text-align:'+ (alignments[index]||"left") +'">'+inlineMD(row[index]||"")+'</td>').join("")+'</tr>').join("");
