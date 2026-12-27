@@ -62,7 +62,7 @@ Deno.serve(async(req)=>{
   if(action==="ai-chat"){
    if(!await limited("ai-chat",req))return json({error:"Zu viele Nachrichten. Bitte warte kurz und versuche es erneut."},429);
    const incoming=Array.isArray(body.messages)?body.messages:[];
-   const messages=incoming.slice(-10).filter((m:Record<string,unknown>)=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string").map((m:Record<string,unknown>)=>({role:m.role,content:String(m.content).slice(0,1800)}));
+   const messages=incoming.slice(-10).filter((m:Record<string,unknown>)=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string").map((m:Record<string,unknown>)=>({role:m.role,content:String(m.content)}));
    if(!messages.length||messages[messages.length-1].role!=="user")return json({error:"Bitte gib zuerst eine Frage ein."},400);
    if(messages[messages.length-1].content.trim().length<2)return json({error:"Deine Frage ist zu kurz."},400);
    const {data:recentIssues}=await db.from("ebelu_issues").select("title,edition_number,description").eq("published",true).order("edition_number",{ascending:false}).limit(12);
@@ -80,7 +80,7 @@ Deno.serve(async(req)=>{
    const failures:string[]=[];
    for(const provider of providers){
     try{
-     const response=await fetch(provider.url,{method:"POST",headers:{"Authorization":"Bearer "+provider.key,"Content-Type":"application/json"},body:JSON.stringify({model:provider.model,messages:[{role:"system",content:system},...messages],max_tokens:700,temperature:0.6}),signal:AbortSignal.timeout(12000)});
+     const response=await fetch(provider.url,{method:"POST",headers:{"Authorization":"Bearer "+provider.key,"Content-Type":"application/json"},body:JSON.stringify({model:provider.model,messages:[{role:"system",content:system},...messages],max_tokens:2400,temperature:0.5}),signal:AbortSignal.timeout(30000)});
      if(!response.ok){const detail=await response.text();console.error("AI provider failure",provider.name,response.status,detail.slice(0,300));failures.push(provider.name+": HTTP "+response.status);continue;}
      const result=await response.json();const answer=result?.choices?.[0]?.message?.content;
      if(typeof answer!=="string"||!answer.trim()){failures.push(provider.name+": empty response");continue;}
