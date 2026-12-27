@@ -434,3 +434,20 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .ebelu-ai-bubble .md-table td{color:#354d63;background:#fff}
 .ebelu-ai-bubble .md-table tr:last-child td{border-bottom:0}
 .ebelu-ai-bubble .md-table th:last-child,.ebelu-ai-bubble .md-table td:last-child{border-right:0}
+
+/* Dynamische Teamprofile */
+.person-portrait{width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:13px;background:#edf3f8;display:grid;place-items:center;margin-bottom:12px}
+.person-portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.person-avatar{font-size:38px;font-weight:800;color:#2b5f88;background:linear-gradient(140deg,#e5f0f8,#f5f8fb)}
+.people-stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:16px}
+.people-stack .person{padding:16px;border:1px solid #e0e9f1;border-radius:14px;background:#fff}
+.people-stack .person .person-portrait{max-width:130px;aspect-ratio:1;border-radius:50%}
+.people-empty{color:#748496;font-size:13px}
+.admin-person-thumb{width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid #e2eaf1}
+.person-admin-row .admin-row-main{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;column-gap:12px}
+.person-admin-row .admin-row-main strong,.person-admin-row .admin-row-main span{grid-column:2}
+.person-admin-row .admin-row-main img{grid-column:1;grid-row:1/5}
+.admin-private-contact{font-size:11px;color:#8a6b3c;overflow-wrap:anywhere}
+.person-form .person-active-label{display:flex;align-items:center;gap:8px;font-size:13px}
+.person-form .person-active-label input{width:17px;height:17px}
+@media(max-width:620px){.people-stack{grid-template-columns:1fr 1fr}.person-admin-row .admin-row-main{grid-template-columns:48px minmax(0,1fr)}.admin-person-thumb{width:48px;height:48px}}
