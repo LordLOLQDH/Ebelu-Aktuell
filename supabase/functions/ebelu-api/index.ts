@@ -62,16 +62,30 @@ Deno.serve(async(req)=>{
   if(action==="ai-chat"){
    if(!await limited("ai-chat",req))return json({error:"Zu viele Nachrichten. Bitte warte kurz und versuche es erneut."},429);
    const incoming=Array.isArray(body.messages)?body.messages:[];
-   const messages=incoming.slice(-10).filter((m:Record<string,unknown>)=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string").map((m:Record<string,unknown>)=>({role:m.role,content:String(m.content)}));
+   const messages=incoming.slice(-10).filter((m:Record<string,unknown>)=>(m.role==="user"||m.role==="assistant")&&(typeof m.content==="string"||Array.isArray(m.content))).map((m:Record<string,unknown>)=>{
+    if(typeof m.content==="string")return {role:m.role,content:m.content};
+    const parts=(m.content as unknown[]).filter((part:unknown)=>part&&typeof part==="object").map((part:Record<string,unknown>)=>{
+     if(part.type==="text"&&typeof part.text==="string")return {type:"text",text:String(part.text).slice(0,5000)};
+     if(part.type==="image_url"&&part.image_url&&typeof part.image_url==="object"){
+      const url=String((part.image_url as Record<string,unknown>).url||"");
+      if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)&&url.length<=4*1024*1024)return {type:"image_url",image_url:{url}};
+     }
+     return null;
+    }).filter(Boolean);
+    return {role:m.role,content:parts};
+   });
    if(!messages.length||messages[messages.length-1].role!=="user")return json({error:"Bitte gib zuerst eine Frage ein."},400);
-   if(messages[messages.length-1].content.trim().length<2)return json({error:"Deine Frage ist zu kurz."},400);
+   const lastContent=messages[messages.length-1].content;
+   const lastText=typeof lastContent==="string"?lastContent:lastContent.filter((p:Record<string,unknown>)=>p.type==="text").map((p:Record<string,unknown>)=>p.text).join(" ");
+   const hasImages=Array.isArray(lastContent)&&lastContent.some((p:Record<string,unknown>)=>p.type==="image_url");
+   if(lastText.trim().length<2&&!hasImages)return json({error:"Bitte gib eine Frage ein oder lade ein Bild hoch."},400);
+   const imageCount=messages.reduce((n:number,m:Record<string,unknown>)=>n+(Array.isArray(m.content)?m.content.filter((p:Record<string,unknown>)=>p.type==="image_url").length:0),0);
+   if(imageCount>5)return json({error:"Bitte lade höchstens 5 Bilder pro Anfrage hoch."},400);
    const {data:recentIssues}=await db.from("ebelu_issues").select("title,edition_number,description").eq("published",true).order("edition_number",{ascending:false}).limit(12);
    const issueContext=(recentIssues||[]).map((i:Record<string,unknown>)=>"Ausgabe "+i.edition_number+": "+i.title+" – "+(i.description||"Keine Beschreibung")).join("\n");
-   const system="Du bist der freundliche KI-Assistent von Ebelu Aktuell, einer Schülerzeitung am Ebelu in Stuttgart. Antworte auf Deutsch, verständlich, freundlich und altersgerecht. Hilf bei Schulthemen, erkläre Begriffe und unterstütze beim Lernen, ohne Hausaufgaben nur stumpf zu erledigen. Bei Fragen zu Ebelu Aktuell darfst du nur die unten aufgeführten Ausgaben als bekannte Inhalte nennen. Du hast keinen Zugriff auf vollständige PDF-Artikel oder Live-Websuche. Erfinde keine Artikel, Termine, Personen oder Schulregeln. Wenn du etwas nicht weißt, sage es offen und verweise auf die Redaktion. Gib keine privaten Daten von Schülern preis. Bei persönlichen Krisen oder Gefahren verweise auf eine vertrauenswürdige erwachsene Person.\n\nBekannte veröffentlichte Ausgaben:\n"+(issueContext||"Noch keine veröffentlichten Ausgaben verfügbar.");
-   // Failover: try each provider with a configured key, in order. Any network,
-   // HTTP, or malformed-response error advances to the next configured provider.
+   const system="Du bist der freundliche KI-Assistent von Ebelu Aktuell, einer Schülerzeitung am Ebelu in Stuttgart. Antworte auf Deutsch, verständlich, freundlich und altersgerecht. Hilf bei Schulthemen, erkläre Begriffe und unterstütze beim Lernen, ohne Hausaufgaben nur stumpf zu erledigen. Wenn Bilder angehängt sind, analysiere sie sorgfältig und beschreibe nur, was tatsächlich erkennbar ist. Bei Fragen zu Ebelu Aktuell darfst du nur die unten aufgeführten Ausgaben als bekannte Inhalte nennen. Du hast keinen Zugriff auf vollständige PDF-Artikel oder Live-Websuche. Erfinde keine Artikel, Termine, Personen oder Schulregeln. Wenn du etwas nicht weißt, sage es offen und verweise auf die Redaktion. Gib keine privaten Daten von Schülern preis. Bei persönlichen Krisen oder Gefahren verweise auf eine vertrauenswürdige erwachsene Person.\n\nBekannte veröffentlichte Ausgaben:\n"+(issueContext||"Noch keine veröffentlichten Ausgaben verfügbar.");
    const providers=[
-    {name:"Groq",key:Deno.env.get("GROQ-EBELU")||Deno.env.get("GROQ_EBELU")||"",url:"https://api.groq.com/openai/v1/chat/completions",model:"openai/gpt-oss-120b"},
+    {name:"Groq",key:Deno.env.get("GROQ-EBELU")||Deno.env.get("GROQ_EBELU")||"",url:"https://api.groq.com/openai/v1/chat/completions",model:hasImages?"qwen/qwen3.8-27b":"openai/gpt-oss-120b"},
     {name:"OpenRouter",key:Deno.env.get("OPENROUTER_EBELU")||"",url:"https://openrouter.ai/api/v1/chat/completions",model:Deno.env.get("OPENROUTER_EBELU_MODEL")||"meta-llama/llama-3.3-70b-instruct"},
     {name:"Cerebras",key:Deno.env.get("CEREBRAS_EBELU")||"",url:"https://api.cerebras.ai/v1/chat/completions",model:Deno.env.get("CEREBRAS_EBELU_MODEL")||"llama-3.3-70b"},
     {name:"Together",key:Deno.env.get("TOGETHER_EBELU")||"",url:"https://api.together.xyz/v1/chat/completions",model:Deno.env.get("TOGETHER_EBELU_MODEL")||"meta-llama/Llama-3.3-70B-Instruct-Turbo"}
@@ -79,14 +93,16 @@ Deno.serve(async(req)=>{
    if(!providers.length)return json({error:"Kein KI-Anbieter ist konfiguriert. Bitte mindestens GROQ-EBELU oder einen Backup-Key hinterlegen."},503);
    const failures:string[]=[];
    for(const provider of providers){
+    if(hasImages&&provider.name!=="Groq")continue;
     try{
-     const response=await fetch(provider.url,{method:"POST",headers:{"Authorization":"Bearer "+provider.key,"Content-Type":"application/json"},body:JSON.stringify({model:provider.model,messages:[{role:"system",content:system},...messages],max_tokens:2400,temperature:0.5}),signal:AbortSignal.timeout(30000)});
+     const response=await fetch(provider.url,{method:"POST",headers:{"Authorization":"Bearer "+provider.key,"Content-Type":"application/json"},body:JSON.stringify({model:provider.model,messages:[{role:"system",content:system},...messages],max_tokens:2400,temperature:0.5}),signal:AbortSignal.timeout(45000)});
      if(!response.ok){const detail=await response.text();console.error("AI provider failure",provider.name,response.status,detail.slice(0,300));failures.push(provider.name+": HTTP "+response.status);continue;}
      const result=await response.json();const answer=result?.choices?.[0]?.message?.content;
      if(typeof answer!=="string"||!answer.trim()){failures.push(provider.name+": empty response");continue;}
      return json({success:true,answer:answer.trim(),provider:provider.name});
     }catch(err){console.error("AI provider error",provider.name,String(err));failures.push(provider.name+": network/timeout");}
    }
+   if(hasImages)return json({error:"Die Bildanalyse ist gerade nicht verfügbar. Bitte versuche es später erneut."},503);
    const configured=providers.map(p=>p.name);const missing=["OpenRouter","Cerebras","Together"].filter(n=>!configured.includes(n));return json({error:"Alle konfigurierten KI-Anbieter sind fehlgeschlagen. Versucht: "+(configured.join(", ")||"keine")+". Nicht eingerichtet: "+(missing.join(", ")||"keine")+". Backup-Anbieter benötigen ihre API-Secrets in Supabase."},502);
   }
   if(action==="issue-open"){
