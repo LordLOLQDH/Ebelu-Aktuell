@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="./assets/site.css?v=ai-tables2-20261227">
+<link rel="stylesheet" href="./assets/site.css?v=team-admin-20261227">
 <title>Redaktionsverwaltung · Ebelu Aktuell</title>
 <link rel="icon" type="image/png" href="./assets/Ebelu%20Aktuell%20Logo%20mit%20blauem%20Portal.png">
 </head>
@@ -16,7 +16,7 @@
 <div id="dashboard" class="hidden">
 <div class="admin-toolbar"><div><strong>Übersicht</strong><span id="admin-last-updated">Daten werden geladen …</span></div><button class="secondary" id="refresh-admin" type="button">Aktualisieren</button><button class="secondary" id="sync-school-docs" type="button">Ebelu-Dokumente einlesen</button><button class="secondary danger" id="logout" type="button">Abmelden</button></div>
 <p id="school-docs-feedback" class="feedback" aria-live="polite">Die Dokumenten-Wissensbasis kann hier mit den aktuellen offiziellen PDFs synchronisiert werden.</p><div class="admin-stats" id="admin-stats"><div class="admin-stat"><span>Ausgaben</span><strong id="stat-issues">–</strong></div><div class="admin-stat"><span>Aktive Gutscheine</span><strong id="stat-vouchers">–</strong></div><div class="admin-stat"><span>Offene Anfragen</span><strong id="stat-requests">–</strong></div><div class="admin-stat"><span>Neue Nachrichten</span><strong id="stat-messages">–</strong></div></div>
-<nav class="admin-tabs" aria-label="Verwaltungsbereiche"><button class="admin-tab active" data-admin-tab="issues" type="button">Ausgaben</button><button class="admin-tab" data-admin-tab="vouchers" type="button">Gutscheine</button><button class="admin-tab" data-admin-tab="requests" type="button">Anfragen</button><button class="admin-tab" data-admin-tab="messages" type="button">Nachrichten</button></nav>
+<nav class="admin-tabs" aria-label="Verwaltungsbereiche"><button class="admin-tab active" data-admin-tab="issues" type="button">Ausgaben</button><button class="admin-tab" data-admin-tab="vouchers" type="button">Gutscheine</button><button class="admin-tab" data-admin-tab="requests" type="button">Anfragen</button><button class="admin-tab" data-admin-tab="people" type="button">Team &amp; Lehrkräfte</button><button class="admin-tab" data-admin-tab="messages" type="button">Nachrichten</button></nav>
 <section class="admin-section active" data-admin-panel="issues">
 <div class="admin-panel-head"><div><h2>Ausgaben verwalten</h2><p>Neue PDFs hochladen, veröffentlichen oder aus dem Archiv nehmen.</p></div></div>
 <form id="upload-form" class="admin-form-grid"><div class="field"><label for="edition-title">Ausgabentitel</label><input id="edition-title" maxlength="120" required></div><div class="field"><label for="edition-number">Ausgabennummer</label><input id="edition-number" type="number" min="1" required></div><div class="field field-wide"><label for="edition-description">Kurzbeschreibung</label><textarea id="edition-description" maxlength="1000" rows="2" placeholder="Worum geht es in dieser Ausgabe?"></textarea></div><div class="field field-wide"><label for="edition-pdf">PDF-Datei · maximal 15 MB</label><input id="edition-pdf" type="file" accept="application/pdf" required></div><div class="field-wide admin-form-actions"><button class="primary">PDF hochladen</button><p id="upload-feedback" class="feedback" aria-live="polite"></p></div></form>
@@ -32,11 +32,24 @@
 <section class="admin-section" data-admin-panel="requests">
 <div class="admin-panel-head"><div><h2>Gutscheinanfragen</h2><p>Anfragen prüfen und bei Genehmigung direkt einen personalisierten Gutschein erstellen.</p></div></div><div id="voucher-request-admin-feedback" class="feedback" aria-live="polite"></div><div id="voucher-request-list" class="admin-list"></div>
 </section>
-<section class="admin-section" data-admin-panel="messages">
+<section class="admin-section" data-admin-panel="people"><div class="admin-panel-head"><div><h2>Redaktion, Lehrkräfte und Mitglieder</h2><p>Fotos, Namen, Rollen und Beschreibungen verwalten. Private Kontaktdaten bleiben intern.</p></div></div>
+<form id="person-form" class="admin-form-grid person-form" enctype="multipart/form-data">
+<input type="hidden" id="person-id"><input type="hidden" id="person-remove-photo" value="false">
+<div class="field"><label for="person-category">Bereich</label><select id="person-category" required><option value="editor">Redaktion</option><option value="teacher">Lehrkraft</option><option value="member">Mitglied</option></select></div>
+<div class="field"><label for="person-name">Name</label><input id="person-name" maxlength="100" required placeholder="Vor- und Nachname"></div>
+<div class="field field-wide"><label for="person-role">Rolle / Funktion</label><input id="person-role" maxlength="160" placeholder="z. B. Chefredaktion, betreuende Lehrkraft"></div>
+<div class="field field-wide"><label for="person-description">Beschreibung</label><textarea id="person-description" maxlength="2000" rows="4" placeholder="Vorstellung, Aufgaben und Beitrag …"></textarea></div>
+<div class="field"><label for="person-email">Private E-Mail (optional, intern)</label><input id="person-email" type="email" maxlength="254" autocomplete="off"></div>
+<div class="field"><label for="person-phone">Private Telefonnummer (optional, intern)</label><input id="person-phone" type="tel" maxlength="40" autocomplete="off"></div>
+<div class="field"><label for="person-order">Reihenfolge</label><input id="person-order" type="number" min="0" max="9999" value="100"></div>
+<div class="field"><label class="person-active-label"><input id="person-active" type="checkbox" checked> Öffentlich anzeigen</label></div>
+<div class="field field-wide"><label for="person-photo">Profilfoto · JPG, PNG oder WebP · max. 5 MB</label><input id="person-photo" type="file" accept="image/jpeg,image/png,image/webp"><span id="person-photo-current" class="admin-row-meta">Noch kein Foto ausgewählt.</span><button id="person-photo-remove" class="secondary" type="button">Vorhandenes Foto entfernen</button></div>
+<div class="field-wide admin-form-actions"><button class="primary" id="person-save">Person speichern</button><button class="secondary" id="person-reset" type="button">Formular leeren</button><p id="person-feedback" class="feedback" aria-live="polite"></p></div></form>
+<div class="admin-list-head"><h3>Alle Personen</h3><input id="person-search" class="admin-search" type="search" placeholder="Name, Rolle oder Bereich suchen …" aria-label="Personen durchsuchen"></div><div id="person-list" class="admin-list"></div></section><section class="admin-section" data-admin-panel="messages">
 <div class="admin-panel-head"><div><h2>Kontakt und Nachrichten</h2><p>Nachrichten lesen, als gelesen markieren oder schließen.</p></div></div><div id="message-list" class="admin-list"></div>
 </section>
 </div>
 </div></main>
 <footer><div class="wrap"><div class="footer-row"><strong>Ebelu Aktuell</strong><div class="footer-links"><a href="./index.html">Start</a><a href="./ausgaben.html">Ausgaben</a><a href="./gutscheine.html">Gutscheine</a><a href="./docs.html">Docs</a><a href="./redaktion.html">Redaktion</a><a href="./kontakt.html">Kontakt</a><a href="./impressum.html">Impressum</a><a href="./datenschutz.html">Datenschutz</a><a href="./admin.html">Redaktions-Login</a></div></div><div class="legal">© <span data-year></span> Ebelu Aktuell. Mit Dank an unsere betreuende Lehrkraft Jakob Sommer. Inhalte werden redaktionell geprüft. Fehler? <a href="./kontakt.html">Melde dich bei uns.</a></div></div></footer>
-<script src="./assets/site.js?v=ai-tables2-20261227" defer></script>
+<script src="./assets/site.js?v=team-admin-20261227" defer></script>
 </body></html>
