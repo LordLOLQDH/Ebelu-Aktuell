@@ -30,6 +30,57 @@ async function isAdmin(req:Request){
  }
  return true;
 }
+
+function decodeNewsText(value:string){
+ return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+}
+async function fetchNewsText(url:string){
+ const response=await fetch(url,{headers:{"User-Agent":"EbeluAktuellBot/1.0 (school magazine news context)","Accept":"application/rss+xml, application/xml, text/html;q=0.9, */*;q=0.8"},signal:AbortSignal.timeout(4500)});
+ if(!response.ok)throw new Error("Newsquelle HTTP "+response.status);
+ return (await response.text()).slice(0,900000);
+}
+async function readRss(url:string,label:string){
+ try{
+  const xml=await fetchNewsText(url),items=[...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0,6);
+  return label+":\n"+items.map(match=>{
+   const item=match[1],field=(name:string)=>{const m=item.match(new RegExp("<"+name+"(?:\\s[^>]*)?>([\\s\\S]*?)<\/"+name+">","i"));return m?decodeNewsText(m[1]):""};
+   const title=field("title"),link=field("link"),date=field("pubDate"),description=field("description");
+   return title? "- "+title+(date?" ("+date+")":"")+(description?" — "+description.slice(0,350):"")+(link?"\n  Quelle: "+link:""):"";
+  }).filter(Boolean).join("\n")||label+": keine Meldungen im Feed.";
+ }catch(error){console.error("News feed unavailable",label,String(error));return label+": derzeit nicht abrufbar."}
+}
+async function readEbeluNews(){
+ try{
+  const html=await fetchNewsText("https://ebelu.de/news-termine/schulnews");
+  const seen=new Set<string>(),items:string[]=[];
+  for(const match of html.matchAll(/<a\b[^>]*href=["']([^"']*\/news-termine\/schulnews\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)){
+   const href=match[1],title=decodeNewsText(match[2]);
+   if(title.length<12||seen.has(href))continue;
+   seen.add(href);
+   const url=new URL(href,"https://ebelu.de").href;
+   if(!url.startsWith("https://ebelu.de/"))continue;
+   items.push("- "+title.slice(0,500)+"\n  Quelle: "+url);
+   if(items.length>=7)break;
+  }
+  return "Offizielle Ebelu-Schulnews (abgerufen "+new Date().toISOString()+"):\n"+(items.join("\n")||"Keine Artikel konnten aus der Schulnews-Seite gelesen werden.")+"\nÜbersicht: https://ebelu.de/news-termine/schulnews";
+ }catch(error){console.error("Ebelu news unavailable",String(error));return "Offizielle Ebelu-Schulnews: derzeit nicht abrufbar."}
+}
+const EBELU_STAFF=`Redaktion von Ebelu Aktuell (laut eigener Redaktionsseite):
+- Adam: Initiator, Organisation und Administration; technische und organisatorische Abläufe.
+- Nisa: Redaktion; Mitarbeit an Perspektiven und Inhalten.
+- Emilie-Sophie: Redaktion; Themen, Texte und Gestaltung.
+- Theresa: Redaktion; Ideen und redaktionelle Perspektiven.
+- Jakob Sommer: betreuende Lehrkraft und Unterstützung der Schülerzeitung.
+
+Schulleitung laut offizieller Ebelu-Seite:
+- Mario Zecher: Schulleiter.
+- Michael Menholz: stellvertretender Schulleiter.
+- Jochen Schalt: Abteilungsleiter MINT und Sport.
+- Dr. Rolf Hartkamp: Abteilungsleiter Sprachen und Gesellschaftswissenschaften.
+
+Öffentliche Lehrkräfte-Liste des Ebelu, Schuljahr 2026/27 (Fachkürzel wie in der offiziellen Liste):
+Andrea Amann (MU, E); Simon Amend (D, MU); Sarah Anders (L, G); Harald Barrios (G, GK); Regina Beckel (GK, D, L); Francesca Bello (L, I, GR); Johannes Bendl (D, PET, M); Olivia Bernardino (E, WIWI); Florian Bischof (S, M, GEO); Lena Conrad (E, G, GK); Katharina Dargan (G, D); Nina Doll (D, S); Jan Draeger (M, PH); Birgit Ernst (D, F); Thomas Faust (L, G); Jana Fevrier (E, L, F); Björn Fuchs (M, PH); Nele Gerhard (D, MU); Maike Gerlinger (L, D, GR); Wiebke Gräf (S, F); Nina Hafemann (G, E); Dr. Rolf Hartkamp (L, G); Sara Hörsch (F, E); Stefan Joisten (PÄ, PH, M); Astrid Jordan (KR, D); Andre Kamlah (POLI, M); Theodor-Fjodor Kaßberger (GR, G, L); Karolin Köttig (M, BIO); Nicolas Kronenberg (SM, PET); Carolin Kuhn (E, ERL); Mathias Lang (D, G); Christian Linke (G, POLI, SM); Tatjana Massa-Hawa (G, EVR); Michael Menholz (E, ETH, F); Annette Mohs (E, BK); Lena Moormann-Schmitz (E, S); Christin Müller (D, E); Claudius Müller (SM, CH); Sophia Müller-Werther (D, G); Matthias Nassauer (G, MU); Uwe Neumann (D, GR, L); Sandra Niehaves (D, MU); Nicole Ott (BIO, M); Christiane Paasch (BIO, CH); Antje Peter (BK, BIO); Akshata Pingale (D); Jan Draeger (M, PH); Kristina Rapp (GEO, BIO); Jochen Schalt (PH, M); Loreta Schillock (D); Jana Fevrier (E, L, F); Sintgund Seif (G, BK); Dirk Siegel (F, MU); Jakob Sommer (PET, D); Melanie Stäb (E, M); Johannes Steymans (D, G); Anuschka Strasmann (BK); Kerstin Theobaldt (E, D); Dorea Wink (PET, M); Regine Winkle (G, GK, D); Mario Zecher (MU, D); Christian Zink (S, E, EK); Susan Zwißler (CH, BIO).
+Die offizielle Lehrkräfte-PDF ist die maßgebliche Quelle für die Liste; Fachkürzel bei Bedarf erklären, nicht raten. Personal kann sich ändern: bei Fragen zu aktueller Zugehörigkeit die Live-Quelle prüfen. Keine privaten Kontaktdaten ausgeben oder E-Mail-Adressen ableiten.`;
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method==="GET"){
@@ -83,7 +134,13 @@ Deno.serve(async(req)=>{
    if(imageCount>5)return json({error:"Bitte lade höchstens 5 Bilder pro Anfrage hoch."},400);
    const {data:recentIssues}=await db.from("ebelu_issues").select("title,edition_number,description").eq("published",true).order("edition_number",{ascending:false}).limit(12);
    const issueContext=(recentIssues||[]).map((i:Record<string,unknown>)=>"Ausgabe "+i.edition_number+": "+i.title+" – "+(i.description||"Keine Beschreibung")).join("\n");
-   const system="Du bist der freundliche KI-Assistent von Ebelu Aktuell, einer Schülerzeitung am Ebelu in Stuttgart. Antworte auf Deutsch, verständlich, freundlich und altersgerecht. Hilf bei Schulthemen, erkläre Begriffe und unterstütze beim Lernen, ohne Hausaufgaben nur stumpf zu erledigen. Wenn Bilder angehängt sind, analysiere sie sorgfältig und beschreibe nur, was tatsächlich erkennbar ist. Bei Fragen zu Ebelu Aktuell darfst du nur die unten aufgeführten Ausgaben als bekannte Inhalte nennen. Du hast keinen Zugriff auf vollständige PDF-Artikel oder Live-Websuche. Erfinde keine Artikel, Termine, Personen oder Schulregeln. Wenn du etwas nicht weißt, sage es offen und verweise auf die Redaktion. Gib keine privaten Daten von Schülern preis. Bei persönlichen Krisen oder Gefahren verweise auf eine vertrauenswürdige erwachsene Person.\n\nBekannte veröffentlichte Ausgaben:\n"+(issueContext||"Noch keine veröffentlichten Ausgaben verfügbar.");
+   const [schoolNews,germanNews,worldNews]=await Promise.all([
+    readEbeluNews(),
+    readRss("https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml","Tagesschau – Deutschland und Nachrichten"),
+    readRss("https://feeds.bbci.co.uk/news/world/rss.xml","BBC News – Welt")
+   ]);
+   const liveNewsContext=[schoolNews,germanNews,worldNews].join("\n\n");
+   const system="Du bist der freundliche, gut informierte KI-Assistent von Ebelu Aktuell, einer Schülerzeitung am Eberhard-Ludwigs-Gymnasium (Ebelu) in Stuttgart. Antworte auf Deutsch, verständlich, freundlich und altersgerecht. Hilf bei Schulthemen, erkläre Begriffe und unterstütze beim Lernen, ohne Hausaufgaben nur stumpf zu erledigen. Wenn Bilder angehängt sind, analysiere sie sorgfältig und beschreibe nur, was tatsächlich erkennbar ist.\n\nDu kennst die unten aufgeführte Redaktion, betreuende Lehrkraft, Schulleitung und die öffentlich veröffentlichte Lehrkräfte-Liste des Schuljahrs 2026/27. Nutze diese Informationen für Fragen zu Personen, Rollen und Fächern. Unterscheide die Schülerzeitungsredaktion klar von der Lehrerschaft. Behaupte nicht, dass du Personen persönlich kennst. Die Lehrkräfte-Liste kann sich ändern; bei Zweifeln auf die offizielle Quelle verweisen. Gib keine privaten Kontaktdaten preis und leite keine E-Mail-Adressen ab.\n\nDu erhältst bei jeder Anfrage aktuelle Meldungen aus der offiziellen Ebelu-Schulnews-Seite, von Tagesschau und BBC World. Nutze sie bei Fragen nach aktuellen Neuigkeiten, Weltgeschehen, Schulereignissen und Themenideen. Wenn es passt, weise auch von dir aus kurz auf eine relevante aktuelle Meldung hin, aber lenke nicht jede Unterhaltung auf Nachrichten um. Nenne bei aktuellen Nachrichten immer Datum, Quelle und einen direkten Link. Trenne bestätigte Fakten von Einordnung und Unsicherheit. Die Feeds liefern meist nur Überschriften und Kurzbeschreibungen: gib nicht vor, den vollständigen Artikel gelesen zu haben. Wenn eine Quelle nicht abrufbar ist, sage das offen. Erfinde keine aktuellen Nachrichten. Bei politischen Themen neutral bleiben und unterschiedliche belegte Perspektiven fair darstellen.\n\nBei Fragen zu Ebelu Aktuell darfst du veröffentlichte Ausgaben nur anhand der unten aufgeführten Ausgaben-Metadaten beschreiben; du hast keinen Zugriff auf vollständige PDF-Artikel. Erfinde keine Artikel, Termine, Personen oder Schulregeln. Wenn du etwas nicht weißt, sage es offen und verweise auf die Redaktion. Gib keine privaten Daten von Schülern preis. Bei persönlichen Krisen oder Gefahren verweise auf eine vertrauenswürdige erwachsene Person.\n\n"+EBELU_STAFF+"\n\nBekannte veröffentlichte Ausgaben:\n"+(issueContext||"Noch keine veröffentlichten Ausgaben verfügbar.")+"\n\nAktuelle Nachrichtenquellen (live bei dieser Anfrage abgerufen; Stand "+new Date().toISOString()+"):\n"+liveNewsContext;
    const providers=[
     {name:"Groq",key:Deno.env.get("GROQ-EBELU")||Deno.env.get("GROQ_EBELU")||"",url:"https://api.groq.com/openai/v1/chat/completions",model:hasImages?"qwen/qwen3.8-27b":"openai/gpt-oss-120b"},
     {name:"OpenRouter",key:Deno.env.get("OPENROUTER_EBELU")||"",url:"https://openrouter.ai/api/v1/chat/completions",model:Deno.env.get("OPENROUTER_EBELU_MODEL")||"meta-llama/llama-3.3-70b-instruct"},
