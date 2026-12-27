@@ -68,7 +68,7 @@ Deno.serve(async(req)=>{
      if(part.type==="text"&&typeof part.text==="string")return {type:"text",text:String(part.text).slice(0,5000)};
      if(part.type==="image_url"&&part.image_url&&typeof part.image_url==="object"){
       const url=String((part.image_url as Record<string,unknown>).url||"");
-      if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)&&url.length<=4*1024*1024)return {type:"image_url",image_url:{url}};
+      if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)&&url.length<=1500000)return {type:"image_url",image_url:{url}};
      }
      return null;
     }).filter(Boolean);
