@@ -2,20 +2,33 @@ const API="https://eopvkwhcgznvubesaszv.supabase.co/functions/v1/ebelu-api";cons
 $("contact-form")?.addEventListener("submit",async e=>{const form=e.currentTarget;if(form.dataset.nativeSubmit!=="true")return;e.preventDefault();const button=e.submitter;if(button)button.disabled=true;const feedback=$("contact-feedback");feedback.textContent="Nachricht wird gespeichert …";const files=$("contact-attachment")?.files||[];const totalSize=Array.from(files).reduce((sum,file)=>sum+file.size,0);if(totalSize>10*1024*1024){feedback.textContent="Die Anhänge sind zusammen größer als 10 MB. Bitte wähle kleinere Dateien aus.";if(button)button.disabled=false;return}try{const saved=await call("contact-submit",{name:$("contact-name").value,email:$("contact-email").value,subject:$("contact-subject").value,message:$("contact-message").value,website:$("contact-website").value,redaktionskodex:$("contact-kodex").value});if(!saved.success)throw new Error(saved.error||"Nachricht konnte nicht gespeichert werden.");feedback.textContent="Nachricht gespeichert. E-Mail mit Anhängen wird jetzt gesendet …";form.dataset.nativeSubmit="sending";HTMLFormElement.prototype.submit.call(form)}catch(error){feedback.textContent=error.message||"Nachricht konnte nicht gespeichert werden. Bitte versuche es erneut.";if(button)button.disabled=false}});async function loadPublicPeople(){
  const containers={editor:$("people-editor-list"),teacher:$("people-teacher-list"),member:$("people-member-list")};
  if(!Object.values(containers).some(Boolean))return;
- try{const result=await call("public-people",{});if(!result.people)return;
-  for(const [category,container] of Object.entries(containers)){if(!container)continue;const people=result.people.filter(p=>p.category===category);
-   if(!people.length){container.innerHTML='<p class="people-empty">Aktuell sind hier keine Personen eingetragen.</p>';continue}
-   container.replaceChildren();people.forEach(p=>{const card=document.createElement("article");card.className="person";
+ Object.values(containers).filter(Boolean).forEach(container=>{container.replaceChildren();const status=document.createElement("p");status.className="people-loading";status.textContent="Team wird geladen …";container.append(status)});
+ try{
+  const result=await call("public-people",{});
+  if(!Array.isArray(result.people))throw new Error(result.error||"Die Teamdaten haben ein ungültiges Format.");
+  for(const [category,container] of Object.entries(containers)){
+   if(!container)continue;
+   const people=result.people.filter(p=>p.category===category);
+   container.replaceChildren();
+   if(!people.length){const empty=document.createElement("p");empty.className="people-empty";empty.textContent="Aktuell sind hier keine Personen eingetragen.";container.append(empty);continue}
+   people.forEach(p=>{
+    const card=document.createElement("article");card.className="person";
     const portrait=document.createElement("div");portrait.className="person-portrait";
-    if(p.photo_url){const img=document.createElement("img");img.src=p.photo_url;img.alt="Foto von "+p.name;img.loading="lazy";portrait.append(img)}
+    if(p.photo_url){const img=document.createElement("img");img.src=p.photo_url;img.alt="Foto von "+p.name;img.loading="lazy";img.onerror=()=>{portrait.replaceChildren();portrait.classList.add("person-avatar");portrait.textContent=(p.name||"?").trim().charAt(0).toUpperCase()};portrait.append(img)}
     else{portrait.classList.add("person-avatar");portrait.textContent=(p.name||"?").trim().charAt(0).toUpperCase()}
-    const name=document.createElement("strong");name.textContent=p.name;const role=document.createElement("span");role.textContent=p.role_title||"";
-    const desc=document.createElement("p");desc.textContent=p.description||"";card.append(portrait,name,role,desc);container.append(card)});
+    const name=document.createElement("strong");name.textContent=p.name;
+    const role=document.createElement("span");role.textContent=p.role_title||"";
+    const desc=document.createElement("p");desc.textContent=p.description||"";
+    card.append(portrait,name,role,desc);container.append(card);
+   });
   }
- }catch(error){console.warn("Teamdaten konnten nicht geladen werden.",error)}
+ }catch(error){
+  console.error("Teamdaten konnten nicht geladen werden.",error);
+  Object.values(containers).filter(Boolean).forEach(container=>{container.replaceChildren();const msg=document.createElement("p");msg.className="people-error";msg.textContent="Die Teamdaten konnten gerade nicht geladen werden. Bitte lade die Seite erneut.";container.append(msg)});
+ }
 }
 loadPublicPeople();
-let adminSession=localStorage.getItem("ebelu_admin_session")||"";async function adminCall(action,body={},form){const headers={apikey:KEY,Authorization:"Bearer "+KEY,"x-ebelu-admin-session":adminSession};if(form){form.set("action",action);const r=await fetch(API,{method:"POST",headers,body:form});return r.json()}const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify({action,...body})});return r.json()}$("login-form")?.addEventListener("submit",async e=>{e.preventDefault();$("login-feedback").textContent="Prüfe Anmeldung …";const p=$("admin-password").value;try{const r=await call("admin-login",{password:p});if(!r.success){$("login-feedback").textContent=r.error||"Anmeldung fehlgeschlagen.";return}adminSession=r.token;localStorage.setItem("ebelu_admin_session",adminSession);$("admin-password").value="";await loadAdmin()}catch{$("login-feedback").textContent="Verbindung fehlgeschlagen."}});let adminData={issues:[],vouchers:[],requests:[],messages:[],people:[]};
+let adminSession=localStorage.getItem("ebelu_admin_session")||"";async function adminCall(action,body={},form){const headers={apikey:KEY,Authorization:"Bearer "+KEY,"x-ebelu-admin-session":adminSession};const options=form?(form.set("action",action),{method:"POST",headers,body:form}):{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify({action,...body})};const response=await fetch(API,{...options,cache:"no-store",signal:AbortSignal.timeout(20000)});const data=await response.json();if(!response.ok&&!data.error)data.error="Serverfehler "+response.status;return data}$("login-form")?.addEventListener("submit",async e=>{e.preventDefault();$("login-feedback").textContent="Prüfe Anmeldung …";const p=$("admin-password").value;try{const r=await call("admin-login",{password:p});if(!r.success){$("login-feedback").textContent=r.error||"Anmeldung fehlgeschlagen.";return}adminSession=r.token;localStorage.setItem("ebelu_admin_session",adminSession);$("admin-password").value="";await loadAdmin()}catch{$("login-feedback").textContent="Verbindung fehlgeschlagen."}});let adminData={issues:[],vouchers:[],requests:[],messages:[],people:[]};
 function node(tag,className,text){const x=document.createElement(tag);if(className)x.className=className;if(text!==undefined)x.textContent=text;return x}
 function renderAdminLists(){const personQuery=($("person-search")?.value||"").toLowerCase();$("person-list")?.replaceChildren();
  (adminData.people||[]).filter(p=>(p.name+" "+p.role_title+" "+p.category).toLowerCase().includes(personQuery)).forEach(p=>{
@@ -69,11 +82,20 @@ $("person-reset")?.addEventListener("click",resetPersonForm);
 $("person-photo-remove")?.addEventListener("click",()=>{$("person-remove-photo").value="true";$("person-photo").value="";$("person-photo-current").textContent="Das vorhandene Foto wird beim Speichern entfernt."});
 $("person-search")?.addEventListener("input",renderAdminLists);
 async function loadAdmin(){
- const [r,vr,mr,pr]=await Promise.all([adminCall("admin-list"),adminCall("admin-voucher-requests"),adminCall("admin-messages"),adminCall("admin-people-list")]);
- if(r.error){adminSession="";localStorage.removeItem("ebelu_admin_session");$("login-box").classList.remove("hidden");$("dashboard").classList.add("hidden");$("login-feedback").textContent=r.error;return}
+ const [r,vr,mr,pr]=await Promise.all([
+  adminCall("admin-list").catch(error=>({error:error.message||"Ausgaben konnten nicht geladen werden."})),
+  adminCall("admin-voucher-requests").catch(error=>({error:error.message||"Gutscheinanfragen konnten nicht geladen werden."})),
+  adminCall("admin-messages").catch(error=>({error:error.message||"Nachrichten konnten nicht geladen werden."})),
+  adminCall("admin-people-list").catch(error=>({error:error.message||"Personen konnten nicht geladen werden."}))
+ ]);
+ if(r.error&&/Anmeldung erforderlich|session|401/i.test(r.error)){adminSession="";localStorage.removeItem("ebelu_admin_session");$("login-box").classList.remove("hidden");$("dashboard").classList.add("hidden");$("login-feedback").textContent=r.error;return}
  $("login-box").classList.add("hidden");$("dashboard").classList.remove("hidden");
- if(pr.error&&$("person-feedback"))$("person-feedback").textContent=pr.error;adminData={issues:r.issues||[],vouchers:r.vouchers||[],requests:vr.requests||[],messages:mr.messages||[],people:pr.people||[]};
- renderAdminLists();$("admin-last-updated").textContent="Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+ adminData={issues:r.issues||[],vouchers:r.vouchers||[],requests:vr.requests||[],messages:mr.messages||[],people:pr.people||[]};
+ if($("person-feedback"))$("person-feedback").textContent=pr.error||"";
+ renderAdminLists();
+ const problems=[r.error,vr.error,mr.error,pr.error].filter(Boolean);
+ $("admin-last-updated").textContent=(problems.length?"Teilweise geladen · ":"") +"Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+ if(problems.length&&$("person-feedback")&&!pr.error)$("person-feedback").textContent="Einige andere Verwaltungsbereiche konnten nicht geladen werden: "+problems.join(" ");
 }
 document.querySelectorAll("[data-admin-tab]").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===tab));document.querySelectorAll("[data-admin-panel]").forEach(x=>x.classList.toggle("active",x.dataset.adminPanel===tab.dataset.adminTab))}));
 $("refresh-admin")?.addEventListener("click",()=>loadAdmin());
