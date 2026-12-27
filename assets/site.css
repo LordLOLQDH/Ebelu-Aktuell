@@ -399,3 +399,29 @@ footer{background:#123a60;color:#eaf4fd}
  .ebelu-ai-bubble{max-width:98%;font-size:14px;padding:12px 13px}
  .ebelu-ai-form{padding:10px}
 }
+
+/* KI-Chat: saubere Ausrichtung, ruhiges Eingabefeld und gesperrter Seitenhintergrund */
+body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
+.ebelu-ai-panel{z-index:10001;display:flex;flex-direction:column;overflow:hidden}
+.ebelu-ai-panel[hidden]{display:none!important}
+.ebelu-ai-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#ebelu-ai-launcher{box-shadow:none!important;filter:none!important}
+.ebelu-ai-mark{box-shadow:none!important;filter:none!important}
+.ebelu-ai-head{flex:0 0 auto}
+.ebelu-ai-form{display:flex;align-items:flex-end;gap:9px;padding:12px;border-top:1px solid #e4edf5;background:#fff}
+.ebelu-ai-form textarea{flex:1;min-width:0;min-height:46px;max-height:120px;resize:vertical;border:1px solid #d9e5ef;background:#f7fafd;color:#20384d;border-radius:14px;padding:12px 14px;font:inherit;line-height:1.45;outline:none;box-shadow:none;transition:border-color .18s,background .18s}
+.ebelu-ai-form textarea:focus{border-color:#78acd6;background:#fff;box-shadow:0 0 0 3px rgba(49,135,210,.10)}
+.ebelu-ai-form button{flex:0 0 auto;min-height:44px;border-radius:12px;padding:10px 15px}
+.ebelu-ai-upload{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border:1px solid #d9e5ef;border-radius:12px;background:#f7fafd;color:#315e82;font-size:25px;line-height:1;cursor:pointer;transition:background .18s,border-color .18s}
+.ebelu-ai-upload:hover{background:#edf5fb;border-color:#a9c5dc}
+.ebelu-ai-attachments{display:flex;gap:9px;padding:8px 13px 0;background:#fff;overflow-x:auto}
+.ebelu-ai-attachments[hidden]{display:none}
+.ebelu-ai-attachment{position:relative;width:58px;height:58px;flex:0 0 58px}
+.ebelu-ai-attachment img,.ebelu-ai-user-images img{width:100%;height:100%;object-fit:cover;border-radius:9px;border:1px solid #dce7ef}
+.ebelu-ai-attachment button{position:absolute;right:-5px;top:-6px;width:21px;height:21px;border:0;border-radius:50%;background:#203d57;color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.ebelu-ai-user-images{display:flex;gap:7px;max-width:96%;padding:0 3px}
+.ebelu-ai-user-images img{width:76px;height:76px}
+@media(max-width:520px){.ebelu-ai-form{gap:7px;padding:10px}.ebelu-ai-form textarea{font-size:16px;min-height:44px}.ebelu-ai-upload{width:42px;height:42px;flex-basis:42px}.ebelu-ai-form button{padding:9px 12px}}
+/* Aktive Navigation: Markierung exakt auf Textbreite statt versetzt */
+.links a[aria-current=page]{display:inline-flex;align-items:center;align-self:center;border-bottom:2px solid var(--blue);padding:0 0 6px;margin:0;line-height:1.35}
+@media(max-width:800px){.links a[aria-current=page]{align-self:stretch;width:100%;padding:10px 12px 11px;border-bottom:0;border-left:3px solid var(--blue);background:#f2f7fb;border-radius:8px}}
