@@ -489,7 +489,13 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 }
 
 
-/* Redaktion: Lehrerporträt etwas größer darstellen */
+/* Redaktion: Lehrkraft-Karte in derselben Rastergröße wie Teamkarten */
+.mentor-card .people-stack{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.mentor-card .people-stack .person{
+  padding:20px;
+}
 .mentor-card .people-stack .person-portrait{
   width:min(100%,190px);
   max-width:none;
@@ -501,7 +507,15 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
   height:100%;
   object-fit:cover;
 }
-@media(max-width:620px){
+@media(max-width:850px){
+  .mentor-card .people-stack{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:560px){
+  .mentor-card .people-stack{
+    grid-template-columns:1fr;
+  }
   .mentor-card .people-stack .person-portrait{
     width:min(100%,160px);
   }
