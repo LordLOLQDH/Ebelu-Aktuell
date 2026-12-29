@@ -487,3 +487,22 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
   .admin-list-head{align-items:stretch}
   .admin-search{width:100%}
 }
+
+
+/* Redaktion: Lehrerporträt etwas größer darstellen */
+.mentor-card .people-stack .person-portrait{
+  width:min(100%,190px);
+  max-width:none;
+  aspect-ratio:1;
+  border-radius:14px;
+}
+.mentor-card .people-stack .person-portrait img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+@media(max-width:620px){
+  .mentor-card .people-stack .person-portrait{
+    width:min(100%,160px);
+  }
+}
