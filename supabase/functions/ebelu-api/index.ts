@@ -241,10 +241,26 @@ Deno.serve(async(req)=>{
   if(action==="admin-team-application-process"){
    const id=String(body.id||""),status=String(body.status||"");
    if(!/^[0-9a-f-]{36}$/i.test(id)||!["accepted","rejected"].includes(status))return json({error:"Ungültige Angaben."},400);
-   const {data,error}=await db.from("ebelu_team_applications").update({status,processed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id,status").maybeSingle();
-   if(error||!data)return json({error:"Bewerbung konnte nicht bearbeitet werden oder wurde bereits bearbeitet."},409);
-   await db.from("ebelu_audit_log").insert({actor:null,action:"team_application_"+status,target_id:id});
-   return json({success:true,status:data.status});
+   const {data:application,error:readError}=await db.from("ebelu_team_applications").select("id,name,email,school_class,role,status").eq("id",id).maybeSingle();
+   if(readError||!application)return json({error:"Bewerbung nicht gefunden."},404);
+   if(application.status!=="pending")return json({error:"Diese Bewerbung wurde bereits bearbeitet."},409);
+   if(status==="accepted"){
+    const category=application.role==="editor"?"editor":"member";
+    const personId=crypto.randomUUID();
+    const {error:personError}=await db.from("ebelu_people").insert({id:personId,category,name:application.name,role_title:category==="editor"?"Redakteur":"Mitglied",description:"",private_email:application.email,private_phone:null,sort_order:100,is_active:true,photo_path:null});
+    if(personError)return json({error:"Person konnte nicht ins Team übernommen werden. Die Bewerbung bleibt erhalten."},500);
+    const {error:deleteError}=await db.from("ebelu_team_applications").delete().eq("id",id).eq("status","pending");
+    if(deleteError){
+     await db.from("ebelu_people").delete().eq("id",personId);
+     return json({error:"Person konnte nicht übernommen werden. Die Bewerbung bleibt erhalten."},500);
+    }
+    await db.from("ebelu_audit_log").insert({actor:null,action:"team_application_accepted_person_created",target_id:personId});
+    return json({success:true,status:"accepted",person_id:personId,removed:true});
+   }
+   const {error:updateError}=await db.from("ebelu_team_applications").update({status:"rejected",processed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+   if(updateError)return json({error:"Bewerbung konnte nicht abgelehnt werden."},500);
+   await db.from("ebelu_audit_log").insert({actor:null,action:"team_application_rejected",target_id:id});
+   return json({success:true,status:"rejected"});
   }
   if(action==="admin-team-application-delete"){
    const id=String(body.id||"");
