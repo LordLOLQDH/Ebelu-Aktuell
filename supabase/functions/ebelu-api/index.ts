@@ -194,6 +194,15 @@ Deno.serve(async(req)=>{
    if(error)return json({error:"Nachricht konnte nicht gespeichert werden. Bitte später erneut versuchen."},503);
    return json({success:true,message:"Danke! Deine Nachricht wurde an die Redaktion übermittelt."},201);
   }
+  if(action==="team-application-submit"){
+   if(!await limited("team-application",req))return json({error:"Zu viele Bewerbungen. Bitte später erneut versuchen."},429);
+   const name=String(body.name||"").trim(),email=String(body.email||"").trim(),school_class=String(body.school_class||"").trim(),role=String(body.role||"").trim(),motivation=String(body.motivation||"").trim();
+   if(name.length<2||name.length>100||!/^\S+@\S+\.\S+$/.test(email)||email.length>254||school_class.length>40||!["editor","member"].includes(role)||motivation.length<10||motivation.length>1500)return json({error:"Bitte überprüfe deine Angaben."},400);
+   if(String(body.website||"").trim())return json({success:true,message:"Bewerbung erhalten."});
+   const {error}=await db.from("ebelu_team_applications").insert({name,email,school_class,role,motivation});
+   if(error)return json({error:"Bewerbung konnte nicht gespeichert werden. Bitte später erneut versuchen."},503);
+   return json({success:true,message:"Danke! Deine Bewerbung wurde an die Redaktion übermittelt und wird dort geprüft."},201);
+  }
   if(action==="voucher-request-submit"){
    if(!await limited("voucher-request",req))return json({error:"Zu viele Gutscheinanfragen. Bitte später erneut versuchen."},429);
    const name=String(body.name||"").trim(),email=String(body.email||"").trim(),reason=String(body.reason||"").trim();
@@ -215,8 +224,77 @@ Deno.serve(async(req)=>{
    }));
    return json({issues});
   }
+
+  if(action==="public-people"){
+   const {data,error}=await db.from("ebelu_people").select("id,category,name,role_title,description,photo_path,sort_order").eq("is_active",true).order("sort_order",{ascending:true}).order("name",{ascending:true});
+   if(error)return json({error:"Teamdaten konnten nicht geladen werden."},500);
+   return json({people:(data||[]).map(p=>({...p,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(p.photo_path).data.publicUrl:null}))});
+  }
   if(action==="admin-logout"){const token=req.headers.get("x-ebelu-admin-session")||"";if(token)await db.from("ebelu_admin_sessions").delete().eq("token_hash",await sha(token));return json({success:true});}
   if(!await isAdmin(req))return json({error:"Admin-Anmeldung erforderlich."},401);
+
+  if(action==="admin-team-applications"){
+   const {data,error}=await db.from("ebelu_team_applications").select("id,name,email,school_class,role,motivation,status,created_at,processed_at").order("created_at",{ascending:false}).limit(100);
+   if(error)return json({error:"Bewerbungen konnten nicht geladen werden."},500);
+   return json({applications:data||[]});
+  }
+  if(action==="admin-team-application-process"){
+   const id=String(body.id||""),status=String(body.status||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!["accepted","rejected"].includes(status))return json({error:"Ungültige Angaben."},400);
+   const {data,error}=await db.from("ebelu_team_applications").update({status,processed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id,status").maybeSingle();
+   if(error||!data)return json({error:"Bewerbung konnte nicht bearbeitet werden oder wurde bereits bearbeitet."},409);
+   await db.from("ebelu_audit_log").insert({actor:null,action:"team_application_"+status,target_id:id});
+   return json({success:true,status:data.status});
+  }
+  if(action==="admin-team-application-delete"){
+   const id=String(body.id||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Bewerbungs-ID."},400);
+   const {error}=await db.from("ebelu_team_applications").delete().eq("id",id);
+   if(error)return json({error:"Bewerbung konnte nicht gelöscht werden."},500);
+   return json({success:true});
+  }
+  if(action==="admin-people-list"){
+   const {data,error}=await db.from("ebelu_people").select("*").order("sort_order",{ascending:true}).order("name",{ascending:true});
+   if(error)return json({error:"Personen konnten nicht geladen werden."},500);
+   return json({people:data||[]});
+  }
+  if(action==="admin-person-save"){
+   const value=(key:string)=>String(form?.get(key)??body[key]??"").trim();
+   const id=value("id"),category=value("category"),name=value("name"),role_title=value("role_title"),description=value("description");
+   const private_email=value("private_email"),private_phone=value("private_phone"),sort_order=Number(value("sort_order")||100),is_active=value("is_active")!=="false";
+   if(!["editor","teacher","member"].includes(category)||name.length<2||name.length>100||role_title.length>160||description.length>2000||!Number.isInteger(sort_order)||sort_order<0||sort_order>9999)return json({error:"Bitte prüfe Name, Kategorie und Eingaben."},400);
+   if(private_email&&(!/^\S+@\S+\.\S+$/.test(private_email)||private_email.length>254))return json({error:"Die private E-Mail-Adresse ist ungültig."},400);
+   if(private_phone.length>40)return json({error:"Die Telefonnummer ist zu lang."},400);
+   if(id&&!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
+   const personId=id||crypto.randomUUID();
+   const {data:old}=id?await db.from("ebelu_people").select("photo_path").eq("id",id).maybeSingle():{data:null};
+   const previousPhoto=old?.photo_path||null;let photo_path=previousPhoto;
+   if(value("remove_photo")==="true")photo_path=null;
+   const file=form?.get("photo");
+   if(file instanceof File&&file.size>0){
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)return json({error:"Bitte ein JPG-, PNG- oder WebP-Bild bis 5 MB wählen."},400);
+    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=personId+"/"+crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await db.storage.from("ebelu-people").upload(path,new Uint8Array(await file.arrayBuffer()),{contentType:file.type,upsert:false});
+    if(uploadError)return json({error:"Foto konnte nicht hochgeladen werden."},500);
+    photo_path=path;
+   }
+   const payload={category,name,role_title,description,private_email:private_email||null,private_phone:private_phone||null,sort_order,is_active,photo_path,updated_at:new Date().toISOString()};
+   const result=id?await db.from("ebelu_people").update(payload).eq("id",id).select("*").single():await db.from("ebelu_people").insert({...payload,id:personId}).select("*").single();
+   if(result.error){if(photo_path&&photo_path!==previousPhoto)await db.storage.from("ebelu-people").remove([photo_path]);return json({error:"Person konnte nicht gespeichert werden."},500);}
+   if(previousPhoto&&previousPhoto!==photo_path)await db.storage.from("ebelu-people").remove([previousPhoto]);
+   await db.from("ebelu_audit_log").insert({actor:null,action:id?"person_updated":"person_created",target_id:personId});
+   return json({success:true,person:result.data});
+  }
+  if(action==="admin-person-delete"){
+   const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
+   const {data:person,error:readError}=await db.from("ebelu_people").select("photo_path").eq("id",id).maybeSingle();
+   if(readError||!person)return json({error:"Person nicht gefunden."},404);
+   if(person.photo_path)await db.storage.from("ebelu-people").remove([person.photo_path]);
+   const {error}=await db.from("ebelu_people").delete().eq("id",id);
+   if(error)return json({error:"Person konnte nicht gelöscht werden."},500);
+   await db.from("ebelu_audit_log").insert({actor:null,action:"person_deleted",target_id:id});
+   return json({success:true});
+  }
   if(action==="admin-voucher-requests"){
    const {data,error}=await db.from("ebelu_voucher_requests").select("id,name,email,reason,status,created_at").order("created_at",{ascending:false}).limit(100);
    if(error)return json({error:"Gutscheinanfragen konnten nicht geladen werden."},500);
