@@ -551,3 +551,25 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
     }
   }
 }
+
+
+/* iOS Home Screen: lift the assistant badge clear of the bottom edge */
+@media (display-mode: standalone) {
+  #ebelu-ai-launcher {
+    bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .ebelu-ai-panel {
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 145px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    #ebelu-ai-launcher {
+      bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .ebelu-ai-panel {
+      bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+}
