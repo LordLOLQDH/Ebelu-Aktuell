@@ -29,11 +29,22 @@
 <section class="section mentor-section"><div class="wrap mentor-card">
 <div class="mentor-mark" aria-hidden="true">EA</div><div><div class="eyebrow">Begleitung und Unterstützung</div><h2>Unsere Lehrkräfte</h2><div id="people-teacher-list" class="people-stack"></div></div>
 </div></section>
-<section class="section team-section"><div class="wrap"><div class="section-head"><div class="eyebrow">Gemeinsam dabei</div><h2>Weitere Mitglieder</h2><p>Menschen, die Ebelu Aktuell unterstützen und mitgestalten.</p></div><div class="team team-expanded" id="people-member-list"></div></div></section><section class="section community-section"><div class="wrap community-panel">
+<section class="section team-section"><div class="wrap"><div class="section-head"><div class="eyebrow">Gemeinsam dabei</div><h2>Weitere Mitglieder</h2><p>Menschen, die Ebelu Aktuell unterstützen und mitgestalten.</p></div><div class="team team-expanded" id="people-member-list"></div></div></section><section class="section team-apply-section"><div class="wrap team-apply-card">
+<div class="section-head"><div class="eyebrow">Mitmachen</div><h2>Werde Teil von Ebelu Aktuell</h2><p>Du möchtest eigene Themen einbringen oder das Magazin unterstützen? Bewirb dich als Redakteur oder Mitglied. Die Redaktion schaut sich jede Bewerbung persönlich an.</p></div>
+<form id="team-application-form" class="admin-form-grid team-application-form">
+<div class="field"><label for="team-application-name">Dein Name</label><input id="team-application-name" maxlength="100" autocomplete="name" required></div>
+<div class="field"><label for="team-application-email">E-Mail-Adresse</label><input id="team-application-email" type="email" maxlength="254" autocomplete="email" required></div>
+<div class="field"><label for="team-application-class">Klasse (optional)</label><input id="team-application-class" maxlength="40" placeholder="z. B. 8b"></div>
+<div class="field"><label for="team-application-role">Ich möchte …</label><select id="team-application-role" required><option value="editor">Redakteur werden</option><option value="member">Mitglied werden</option></select></div>
+<div class="field field-wide"><label for="team-application-motivation">Warum möchtest du mitmachen?</label><textarea id="team-application-motivation" rows="4" maxlength="1500" minlength="10" required placeholder="Erzähl uns kurz, worauf du Lust hast und wie du mithelfen möchtest."></textarea></div>
+<div class="field-wide" aria-hidden="true" style="position:absolute;left:-10000px"><label for="team-application-website">Website</label><input id="team-application-website" tabindex="-1" autocomplete="off"></div>
+<div class="field-wide admin-form-actions"><button class="primary" id="team-application-submit">Bewerbung senden</button><p id="team-application-feedback" class="feedback" aria-live="polite"></p><p class="admin-row-meta">Deine Angaben werden nur zur Bearbeitung deiner Bewerbung verwendet und sind nicht öffentlich sichtbar.</p></div>
+</form></div></section>
+<section class="section community-section"><div class="wrap community-panel">
 <div><div class="eyebrow">Austausch außerhalb der Ausgabe</div><h2>Teil unserer Community werden</h2><p>In unserer öffentlichen WhatsApp-Community-Gruppe können sich Interessierte austauschen und mit der Ebelu-Aktuell-Community in Kontakt bleiben. Bitte beachte die Gruppenregeln und gehe respektvoll mit anderen Mitgliedern um.</p></div>
 <a class="button primary" href="https://chat.whatsapp.com/Ku4zwvpiEIf5aqGQBMqdbt?s=cl&amp;p=i&amp;iam=2" target="_blank" rel="noopener noreferrer">Öffentliche WhatsApp-Gruppe öffnen ↗</a>
 </div></section>
 </main>
 <footer><div class="wrap"><div class="footer-row"><strong>Ebelu Aktuell</strong><div class="footer-links"><a href="./index.html">Start</a><a href="./ausgaben.html">Ausgaben</a><a href="./gutscheine.html">Gutscheine</a><a href="./docs.html">Docs</a><a href="./redaktion.html">Redaktion</a><a href="./kontakt.html">Kontakt</a><a href="./impressum.html">Impressum</a><a href="./datenschutz.html">Datenschutz</a><a href="./admin.html">Redaktions-Login</a></div></div><div class="legal">© <span data-year></span> Ebelu Aktuell. Mit Dank an unsere betreuende Lehrkraft Jakob Sommer. Inhalte werden redaktionell geprüft. Fehler? <a href="./kontakt.html">Melde dich bei uns.</a></div></div></footer>
-<script src="./assets/site.js?v=team-admin-20261227" defer></script>
+<script src="./assets/site.js?v=team-application-20261229" defer></script>
 </body></html>
