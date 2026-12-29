@@ -520,3 +520,21 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
     width:min(100%,160px);
   }
 }
+
+/* Mobile: Lehrkraft-Kärtchen über die volle verfügbare Breite ziehen */
+@media(max-width:560px){
+  .mentor-card > div:last-child{
+    width:100%;
+    min-width:0;
+  }
+  .mentor-card .people-stack{
+    display:grid;
+    width:100%;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .mentor-card .people-stack .person{
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+  }
+}
