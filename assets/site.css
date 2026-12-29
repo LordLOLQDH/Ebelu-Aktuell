@@ -451,3 +451,39 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .person-form .person-active-label{display:flex;align-items:center;gap:8px;font-size:13px}
 .person-form .person-active-label input{width:17px;height:17px}
 @media(max-width:620px){.people-stack{grid-template-columns:1fr 1fr}.person-admin-row .admin-row-main{grid-template-columns:48px minmax(0,1fr)}.admin-person-thumb{width:48px;height:48px}}
+
+
+/* Admin mobile navigation and responsive controls */
+.admin-tabs{
+  display:flex;
+  flex-wrap:nowrap;
+  justify-content:flex-start;
+  align-items:stretch;
+  overflow-x:auto;
+  overflow-y:hidden;
+  max-width:100%;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  padding:6px;
+}
+.admin-tabs .admin-tab{
+  flex:0 0 auto;
+  min-width:max-content;
+  white-space:nowrap;
+  padding:10px 13px;
+}
+.admin-section{min-width:0;overflow:hidden}
+.admin-form-grid,.admin-list,.admin-list-head{min-width:0}
+.admin-search{box-sizing:border-box;max-width:100%}
+.admin-toolbar{flex-wrap:wrap}
+.admin-toolbar>div{min-width:100%;margin-right:0}
+@media(max-width:560px){
+  .admin-tabs{margin-right:-2px;padding:5px}
+  .admin-tabs .admin-tab{flex:0 0 auto;min-width:max-content;padding:10px 12px;font-size:12px}
+  .admin-section{padding:14px}
+  .admin-form-grid{padding:12px}
+  .admin-toolbar button{max-width:100%}
+  .admin-list-head{align-items:stretch}
+  .admin-search{width:100%}
+}
