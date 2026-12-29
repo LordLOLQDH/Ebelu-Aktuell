@@ -586,3 +586,10 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .team-role-option:focus-visible{outline:3px solid #8fc7f2;outline-offset:3px}
 .team-role-native{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(max-width:560px){.team-role-options{grid-template-columns:1fr}.team-role-option{min-height:78px}}
+
+
+/* Admin brand lock marker */
+.admin-page .admin-brand{position:relative;display:inline-flex;align-items:center;width:max-content}
+.admin-page .admin-brand-lock{position:absolute;right:1px;bottom:5px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#0866ad;color:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(10,45,75,.2)}
+.admin-page .admin-brand-lock svg{width:15px;height:15px;display:block}
+.admin-page .admin-heading{align-items:center}
