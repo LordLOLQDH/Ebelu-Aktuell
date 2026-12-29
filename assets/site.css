@@ -529,3 +529,25 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .team-application-form{margin-top:0}
 .team-application-form .admin-row-meta{margin:0;color:#687a8d;line-height:1.5}
 @media(max-width:560px){.team-apply-card{padding:20px}.team-application-form{grid-template-columns:1fr}}
+
+
+/* iOS Home Screen: respect the safe area so the assistant launcher is not clipped or too low */
+@media (display-mode: standalone) {
+  #ebelu-ai-launcher {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .ebelu-ai-panel {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 125px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    #ebelu-ai-launcher {
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .ebelu-ai-panel {
+      bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+}
