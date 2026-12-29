@@ -31,13 +31,13 @@
 </div></section>
 <section class="section team-section"><div class="wrap"><div class="section-head"><div class="eyebrow">Gemeinsam dabei</div><h2>Weitere Mitglieder</h2><p>Menschen, die Ebelu Aktuell unterstützen und mitgestalten.</p></div><div class="team team-expanded" id="people-member-list"></div></div></section><section class="section team-apply-section"><div class="wrap team-apply-card">
 <div class="section-head"><div class="eyebrow">Mitmachen</div><h2>Werde Teil von Ebelu Aktuell</h2><p>Du möchtest eigene Themen einbringen oder das Magazin unterstützen? Bewirb dich als Redakteur oder Mitglied. Die Redaktion schaut sich jede Bewerbung persönlich an.</p></div>
-<form id="team-application-form" class="admin-form-grid team-application-form">
-<div class="field"><label for="team-application-name">Dein Name</label><input id="team-application-name" maxlength="100" autocomplete="name" required></div>
-<div class="field"><label for="team-application-email">E-Mail-Adresse</label><input id="team-application-email" type="email" maxlength="254" autocomplete="email" required></div>
-<div class="field"><label for="team-application-class">Klasse (optional)</label><input id="team-application-class" maxlength="40" placeholder="z. B. 8b"></div>
-<div class="field"><label for="team-application-role">Ich möchte …</label><select id="team-application-role" required><option value="editor">Redakteur werden</option><option value="member">Mitglied werden</option></select></div>
-<div class="field field-wide"><label for="team-application-motivation">Warum möchtest du mitmachen?</label><textarea id="team-application-motivation" rows="4" maxlength="1500" minlength="10" required placeholder="Erzähl uns kurz, worauf du Lust hast und wie du mithelfen möchtest."></textarea></div>
-<div class="field-wide" aria-hidden="true" style="position:absolute;left:-10000px"><label for="team-application-website">Website</label><input id="team-application-website" tabindex="-1" autocomplete="off"></div>
+<form id="team-application-form" class="admin-form-grid team-application-form" action="https://formsubmit.co/ebelu-aktuell@gmx.net" method="POST" enctype="multipart/form-data" data-native-submit="true">
+<div class="field"><label for="team-application-name">Dein Name</label><input id="team-application-name" name="name" maxlength="100" autocomplete="name" required></div>
+<div class="field"><label for="team-application-email">E-Mail-Adresse</label><input id="team-application-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+<div class="field"><label for="team-application-class">Klasse (optional)</label><input id="team-application-class" name="school_class" maxlength="40" placeholder="z. B. 8b"></div>
+<div class="field"><label for="team-application-role">Ich möchte …</label><select id="team-application-role" name="role" required><option value="editor">Redakteur werden</option><option value="member">Mitglied werden</option></select></div>
+<div class="field field-wide"><label for="team-application-motivation">Warum möchtest du mitmachen?</label><textarea id="team-application-motivation" name="motivation" rows="4" maxlength="1500" minlength="10" required placeholder="Erzähl uns kurz, worauf du Lust hast und wie du mithelfen möchtest."></textarea></div>
+<div class="field-wide" aria-hidden="true" style="position:absolute;left:-10000px"><label for="team-application-website">Website</label><input id="team-application-website" name="_honey" tabindex="-1" autocomplete="off"></div><input type="hidden" name="_subject" value="Neue Bewerbung bei Ebelu Aktuell"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false">
 <div class="field-wide admin-form-actions"><button class="primary" id="team-application-submit">Bewerbung senden</button><p id="team-application-feedback" class="feedback" aria-live="polite"></p><p class="admin-row-meta">Deine Angaben werden nur zur Bearbeitung deiner Bewerbung verwendet und sind nicht öffentlich sichtbar.</p></div>
 </form></div></section>
 <section class="section community-section"><div class="wrap community-panel">
