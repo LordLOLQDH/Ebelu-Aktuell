@@ -521,3 +521,11 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
     grid-template-columns:1fr;
   }
 }
+
+/* Team-Bewerbung auf der Redaktionsseite */
+.team-apply-section{padding-top:18px!important}
+.team-apply-card{padding:30px;border:1px solid #dce7f1;border-radius:18px;background:#f7fafe}
+.team-apply-card .section-head{margin-bottom:22px}
+.team-application-form{margin-top:0}
+.team-application-form .admin-row-meta{margin:0;color:#687a8d;line-height:1.5}
+@media(max-width:560px){.team-apply-card{padding:20px}.team-application-form{grid-template-columns:1fr}}
