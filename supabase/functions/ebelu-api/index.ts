@@ -482,7 +482,7 @@ Deno.serve(async(req)=>{
    const {data:accounts,error:accountError}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active").in("role",["MITGLIED","LEHRER"]).not("person_id","is",null);
    if(accountError)return json({error:"Mitgliederkonten konnten nicht geladen werden."},500);
    const accountMap=new Map((accounts||[]).map((a:Record<string,unknown>)=>[String(a.person_id),a]));
-   return json({people:(data||[]).map((p:Record<string,unknown>)=>{const linked=accountMap.get(String(p.id))||null,expectedRole=p.category==="teacher"?"LEHRER":"MITGLIED";return {...p,account_exists:!!linked,user_account:linked&&linked.role===expectedRole?linked:null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}})});
+   return json({people:(data||[]).map((p:Record<string,unknown>)=>{const linked=accountMap.get(String(p.id))||null,expectedRole=p.category==="teacher"?"LEHRER":p.category==="editor"?"ADMIN":"";return {...p,account_exists:!!linked,user_account:linked&&linked.role===expectedRole?linked:null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}})});
   }
   if(action==="admin-person-account-create"){
    const personId=String(body.person_id||"");
@@ -491,7 +491,8 @@ Deno.serve(async(req)=>{
    if(personError||!person)return json({error:"Person nicht gefunden."},404);
    if(!person.is_active)return json({error:"Für inaktive Personen kann kein Konto erstellt werden."},409);
    if(!["editor","teacher"].includes(person.category))return json({error:"Konten können hier nur für Teammitglieder und Lehrkräfte erstellt werden."},400);
-   const role=person.category==="teacher"?"LEHRER":"MITGLIED";
+   if(!role)return json({error:"Für diese Person ist keine passende Rolle definiert."},400);
+   const role=person.category==="teacher"?"LEHRER":person.category==="editor"?"ADMIN":"";
    const {data:existing,error:existingError}=await db.from("ebelu_user_accounts").select("id,username,role,is_active").eq("person_id",personId).maybeSingle();
    if(existingError)return json({error:"Vorhandenes Konto konnte nicht geprüft werden."},500);
    if(existing)return json({error:"Für diese Person existiert bereits ein Benutzerkonto ("+existing.username+")."},409);
