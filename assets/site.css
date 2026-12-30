@@ -624,3 +624,21 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .ebelu-ai-messages{display:flex!important;flex:1 1 0!important;height:0!important;min-height:0!important;overflow-y:scroll!important;overflow-x:hidden!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
 .ebelu-ai-form{flex:0 0 auto!important}
 .ebelu-ai-close{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
+
+/* Admin handbook link: identical dimensions and typography to toolbar buttons */
+.admin-toolbar>.admin-docs-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  padding:8px 12px;
+  font:inherit;
+  font-size:12px;
+  line-height:1.2;
+  font-weight:650;
+  border-radius:9px;
+  min-height:34px;
+  white-space:nowrap;
+  text-decoration:none;
+  vertical-align:middle;
+}
