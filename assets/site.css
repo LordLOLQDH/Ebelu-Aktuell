@@ -669,3 +669,17 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
 .public-docs-ai .eyebrow{color:#a9d5f2}
 .public-docs-ai-hint{flex:0 0 auto;color:#d7e9f7;font-size:13px;font-weight:700}
 @media(max-width:620px){.public-docs-hero{padding:55px 0 44px}.public-docs-ai{align-items:flex-start;flex-direction:column;padding:22px}.public-docs-jumps a{font-size:12px}}
+
+/* Admin web push settings */
+.admin-push-box{margin:18px 0 22px;padding:22px 24px;border:1px solid #dce8f2;border-radius:16px;background:#f8fbfe}
+.admin-push-intro{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.admin-push-intro h2{font-size:21px;margin:5px 0}
+.admin-push-intro p{margin:0;color:#5e7083;line-height:1.6}
+.admin-push-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.admin-push-actions button{font-size:12px;padding:9px 12px}
+.admin-push-preferences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:20px 0 12px}
+.admin-push-preferences label{display:flex;align-items:center;gap:9px;color:#30485f;font-size:13px}
+.admin-push-preferences input{width:17px;height:17px;accent-color:#1769b2}
+.admin-push-box>.admin-row-meta{display:block;line-height:1.6}
+.admin-push-box .feedback{margin:8px 0 0}
+@media(max-width:700px){.admin-push-intro{flex-direction:column}.admin-push-actions{justify-content:flex-start}.admin-push-preferences{grid-template-columns:1fr}.admin-push-box{padding:18px}}
