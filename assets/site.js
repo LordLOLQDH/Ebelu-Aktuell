@@ -97,10 +97,26 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
   if(p.private_email||p.private_phone)main.append(node("span","admin-private-contact","Intern · "+[p.private_email,p.private_phone].filter(Boolean).join(" · ")));
   const actions=node("div","admin-row-actions"),edit=node("button","secondary","Bearbeiten");edit.type="button";edit.addEventListener("click",()=>editPerson(p));
   const del=node("button","secondary danger","Löschen");del.type="button";del.addEventListener("click",async()=>{if(!confirm(p.name+" wirklich löschen?"))return;del.disabled=true;const z=await adminCall("admin-person-delete",{id:p.id});if(z.error)alert(z.error);await loadAdmin()});
-  const account=p.member_account;main.append(node("span","admin-row-meta",!account?"Noch kein persönlicher Zugang":!account.is_active?"Mitgliederzugang gesperrt":account.password_hash?"Mitgliederzugang eingerichtet":"Code vergeben · Passwort noch nicht eingerichtet"));
+  const account=p.member_account;main.append(node("span","admin-row-meta",!account?"Noch kein persönlicher Zugang":!account.is_active?"Mitgliederzugang gesperrt":account.password_configured?"Mitgliederzugang eingerichtet":"Code vergeben · Passwort noch nicht eingerichtet"));
   const access=node("button","secondary",account?"Zugangscode neu ausstellen":"Zugangscode erstellen");access.type="button";access.addEventListener("click",async()=>{if(!confirm("Einen persönlichen Code für "+p.name+" ausstellen? Ein bisheriger Code und ein vorhandenes Passwort werden dadurch ungültig."))return;access.disabled=true;try{const z=await adminCall("admin-member-code",{person_id:p.id});if(z.error)throw new Error(z.error);alert("Persönlicher Zugangscode für "+p.name+":\n\n"+z.member_code+"\n\nBitte sicher weitergeben. Der Code wird nur einmal angezeigt.");await loadAdmin()}catch(error){alert(error.message||"Code konnte nicht erstellt werden.")}finally{access.disabled=false}});
   actions.append(edit,access,del);card.append(main,actions);$("person-list").append(card);
  });
+ const memberHost=$("member-access-list");
+ if(memberHost){
+  memberHost.replaceChildren();
+  const memberQuery=($("member-access-search")?.value||"").toLowerCase();
+  const eligible=(adminData.people||[]).filter(p=>["editor","member","admin"].includes(p.category)&&p.is_active&&(p.name+" "+p.role_title+" "+p.category).toLowerCase().includes(memberQuery));
+  eligible.forEach(p=>{
+   const account=p.member_account||null,row=node("article","admin-row"),main=node("div","admin-row-main"),actions=node("div","admin-row-actions");
+   main.append(node("strong","",p.name),node("span","admin-row-meta",({editor:"Redaktion",member:"Mitglied",admin:"Admin"}[p.category]||p.category)+" · "+(p.role_title||"")));
+   main.append(node("span","admin-row-meta",!account?"Noch kein Zugangscode":!account.is_active?"Zugang gesperrt":account.password_configured?"Passwort eingerichtet":"Code vergeben · Passwort noch nicht eingerichtet"));
+   const issue=node("button","secondary",account?"Passwort / Zugang zurücksetzen":"Zugangscode erstellen");issue.type="button";issue.addEventListener("click",async()=>{if(!confirm((account?"Einen neuen Zugangscode für ":"Einen Zugangscode für ")+p.name+" erstellen? Ein bisheriges Passwort wird ungültig."))return;issue.disabled=true;try{const z=await adminCall("admin-member-code",{person_id:p.id});if(z.error)throw new Error(z.error);alert("Neuer persönlicher Zugangscode für "+p.name+":\n\n"+z.member_code+"\n\nDas Mitglied richtet damit ein neues Passwort ein. Der Code wird nur einmal angezeigt.");await loadAdmin()}catch(error){alert(error.message||"Zugangscode konnte nicht erstellt werden.")}finally{issue.disabled=false}});
+   actions.append(issue);
+   if(account){const toggle=node("button","secondary",account.is_active?"Zugang sperren":"Zugang freigeben");toggle.type="button";toggle.addEventListener("click",async()=>{if(!confirm(account.is_active?"Den Zugang von "+p.name+" sperren? Aktive Sitzungen werden beendet.":"Den Zugang von "+p.name+" wieder freigeben?"))return;toggle.disabled=true;try{const z=await adminCall("admin-member-account-status",{person_id:p.id,is_active:!account.is_active});if(z.error)throw new Error(z.error);await loadAdmin()}catch(error){alert(error.message||"Zugangsstatus konnte nicht geändert werden.")}finally{toggle.disabled=false}});actions.append(toggle)}
+   row.append(main,actions);memberHost.append(row);
+  });
+  if(!eligible.length)memberHost.append(node("p","admin-row-meta","Keine aktiven Redaktions- oder Mitgliederkonten gefunden."));
+ }
  const qIssue=($("issue-search")?.value||"").toLowerCase();
  $("issue-list").replaceChildren();
  adminData.issues.filter(i=>(i.title+" "+i.edition_number).toLowerCase().includes(qIssue)).forEach(i=>{
@@ -149,7 +165,7 @@ function resetPersonForm(){$("person-form")?.reset();$("person-id").value="";$("
 $("person-form")?.addEventListener("submit",async e=>{e.preventDefault();const b=$("person-save");b.disabled=true;$("person-feedback").textContent="Person wird gespeichert …";try{const f=new FormData();for(const [key,id] of Object.entries({id:"person-id",category:"person-category",name:"person-name",role_title:"person-role",description:"person-description",private_email:"person-email",private_phone:"person-phone",sort_order:"person-order"}))f.set(key,$(id).value.trim());f.set("is_active",String($("person-active").checked));f.set("remove_photo",$("person-remove-photo").value);const photo=$("person-photo").files[0];if(photo)f.set("photo",photo);const z=await adminCall("admin-person-save",{},f);if(!z.success)throw new Error(z.error||"Speichern fehlgeschlagen.");$("person-feedback").textContent="Gespeichert. Die Teamseite aktualisiert sich automatisch.";if(z.member_code)alert("Persönlicher Zugangscode für "+z.person.name+":\n\n"+z.member_code+"\n\nBitte sicher weitergeben. Der Code wird nur einmal angezeigt.");resetPersonForm();await loadAdmin()}catch(err){$("person-feedback").textContent=err.message||"Speichern fehlgeschlagen."}finally{b.disabled=false}});
 $("person-reset")?.addEventListener("click",resetPersonForm);
 $("person-photo-remove")?.addEventListener("click",()=>{$("person-remove-photo").value="true";$("person-photo").value="";$("person-photo-current").textContent="Das vorhandene Foto wird beim Speichern entfernt."});
-$("person-search")?.addEventListener("input",renderAdminLists);
+$("person-search")?.addEventListener("input",renderAdminLists);$("member-access-search")?.addEventListener("input",renderAdminLists);
 async function loadAdmin(){
  const [r,vr,mr,pr,ar]=await Promise.all([
   adminCall("admin-list").catch(error=>({error:error.message||"Ausgaben konnten nicht geladen werden."})),
