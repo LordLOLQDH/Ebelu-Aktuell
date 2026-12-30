@@ -103,6 +103,7 @@ function applyRoleUi(){
  }else{
   document.querySelectorAll("[data-admin-tab],[data-admin-panel]").forEach(el=>{if(!el.classList.contains("superadmin-only")&&el.dataset.adminTab!=="member-access"&&el.dataset.adminPanel!=="member-access")el.hidden=false});
   $("admin-stats").hidden=false;
+  document.querySelectorAll("[data-admin-tab=member-access],[data-admin-panel=member-access]").forEach(el=>el.hidden=role!=="SUPERADMIN");
  }
  document.querySelectorAll(".admin-row-actions button").forEach(btn=>{if(/Zugangscode|Zugang sperren|Zugang freigeben/.test(btn.textContent))btn.hidden=true});
 }
