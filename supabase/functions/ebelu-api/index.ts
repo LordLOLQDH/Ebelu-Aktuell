@@ -57,7 +57,7 @@ async function securityLog(account:Record<string,unknown>|null,event:string,req:
 function roleCan(action:string,role:string){
  if(["admin-member-code","admin-member-account-status"].includes(action))return false;
  if(role==="SUPERADMIN")return true;
- if(role==="LEHRER")return ["admin-team-applications","admin-people-list","admin-voucher-requests","admin-messages"].includes(action);
+ if(role==="LEHRER")return ["teacher-issues-list","admin-team-applications","admin-people-list","admin-voucher-requests","admin-messages"].includes(action);
  if(role==="ADMIN")return action.startsWith("admin-")&&!["admin-member-code","admin-member-account-status"].includes(action);
  return false;
 }
@@ -385,6 +385,7 @@ Deno.serve(async(req)=>{
    if(error)return json({error:"Teamdaten konnten nicht geladen werden."},500);
    return json({people:(data||[]).map(p=>({...p,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(p.photo_path).data.publicUrl:null}))});
   }
+  if(action==="teacher-issues-list"){const {data,error}=await db.from("ebelu_issues").select("id,title,edition_number,description,created_at").eq("published",true).order("edition_number",{ascending:false});if(error)return json({error:"Ausgaben konnten nicht geladen werden."},500);return json({issues:data||[]});}
   if(action==="admin-logout"){const auth=await userSession(req);if(auth)await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
   const auth=await userSession(req);if(!auth)return json({error:"Anmeldung erforderlich."},401);
   if(auth.account.must_change_credentials)return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
