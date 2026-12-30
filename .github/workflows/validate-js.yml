@@ -1,0 +1,30 @@
+name: Validate JavaScript
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check shared site JavaScript
+        run: node --check assets/site.js
+      - name: Check inline member portal JavaScript
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess
+          html = pathlib.Path("intern.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          if not scripts:
+              raise SystemExit("No inline member portal script found")
+          for index, script in enumerate(scripts):
+              path = pathlib.Path(f"/tmp/member-inline-{index}.js")
+              path.write_text(script, encoding="utf-8")
+              subprocess.run(["node", "--check", str(path)], check=True)
+          PY
