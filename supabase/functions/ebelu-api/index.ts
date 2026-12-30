@@ -249,7 +249,7 @@ Deno.serve(async(req)=>{
     const {data,error}=await db.from("ebelu_security_logs").select("id,user_id,username_snapshot,event_type,success,ip_hash,user_agent,details,created_at").order("created_at",{ascending:false}).limit(250);if(error)return json({error:"Sicherheitsprotokoll konnte nicht geladen werden."},500);return json({logs:data||[]});
    }
    if(action==="superadmin-user-sessions"){
-    const {data,error}=await db.from("ebelu_user_sessions").select("id,user_id,ip_hash,user_agent,created_at,last_seen_at,expires_at").is("revoked_at",null).order("created_at",{ascending:false}).limit(250);if(error)return json({error:"Sitzungen konnten nicht geladen werden."},500);return json({sessions:data||[]});
+    const {data,error}=await db.from("ebelu_user_sessions").select("id,user_id,ip_hash,user_agent,created_at,last_seen_at,expires_at").is("revoked_at",null).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(250);if(error)return json({error:"Sitzungen konnten nicht geladen werden."},500);return json({sessions:data||[]});
    }
    if(action==="superadmin-known-ips"){
     const id=String(body.user_id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültiges Konto."},400);
