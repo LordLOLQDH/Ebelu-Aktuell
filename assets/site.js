@@ -94,20 +94,19 @@ function showAdminPanels(){const toolbar=document.querySelector(".admin-toolbar"
 function applyRoleUi(){
  const role=adminUser?.role||"";document.body.dataset.role=role;
  $("own-user-messages").hidden=role==="SUPERADMIN";
- document.querySelectorAll(".superadmin-only").forEach(el=>el.hidden=role!=="SUPERADMIN");document.querySelectorAll("[data-admin-tab=member-access],[data-admin-panel=member-access]").forEach(el=>el.hidden=true);
- if(role==="LEHRER"){
-  const allowed=["issues","requests","applications","people","messages"];
-  document.querySelectorAll("[data-admin-tab]").forEach(el=>el.hidden=!allowed.includes(el.dataset.adminTab));
-  document.querySelectorAll("[data-admin-panel]").forEach(el=>el.hidden=!allowed.includes(el.dataset.adminPanel));
-  document.querySelectorAll(".admin-section button,.admin-section form").forEach(el=>{if(el.tagName==="FORM")el.hidden=true;else el.disabled=true});$("admin-push-open").hidden=true;$("sync-school-docs").hidden=true;
- }else{
-  document.querySelectorAll("[data-admin-tab],[data-admin-panel]").forEach(el=>{if(!el.classList.contains("superadmin-only"))el.hidden=false});
-  document.querySelectorAll(".admin-section button,.admin-section form").forEach(el=>{el.disabled=false;if(el.tagName==="FORM")el.hidden=false});
-  document.querySelectorAll(".admin-row-actions button").forEach(btn=>{if(/Zugangscode|Zugang sperren|Zugang freigeben/.test(btn.textContent))btn.hidden=true});
- }
+ document.querySelectorAll(".superadmin-only").forEach(el=>el.hidden=role!=="SUPERADMIN");
  document.querySelectorAll("[data-admin-tab=member-access],[data-admin-panel=member-access]").forEach(el=>el.hidden=true);
+ if(role==="LEHRER"){
+  document.querySelectorAll("[data-admin-tab]").forEach(el=>el.hidden=el.dataset.adminTab!=="messages");
+  document.querySelectorAll("[data-admin-panel]").forEach(el=>el.hidden=el.dataset.adminPanel!=="messages");
+  $("admin-stats").hidden=true;$("admin-push-open").hidden=true;$("sync-school-docs").hidden=true;
+ }else{
+  document.querySelectorAll("[data-admin-tab],[data-admin-panel]").forEach(el=>{if(!el.classList.contains("superadmin-only")&&el.dataset.adminTab!=="member-access"&&el.dataset.adminPanel!=="member-access")el.hidden=false});
+  $("admin-stats").hidden=false;
+ }
  document.querySelectorAll(".admin-row-actions button").forEach(btn=>{if(/Zugangscode|Zugang sperren|Zugang freigeben/.test(btn.textContent))btn.hidden=true});
-}let adminData={issues:[],vouchers:[],universalCodes:[],requests:[],messages:[],people:[],applications:[]};
+}
+let adminData={issues:[],vouchers:[],universalCodes:[],requests:[],messages:[],people:[],applications:[]};
 function node(tag,className,text){const x=document.createElement(tag);if(className)x.className=className;if(text!==undefined)x.textContent=text;return x}
 function renderAdminLists(){const universalHost=$("universal-code-list");if(universalHost){universalHost.replaceChildren();(adminData.universalCodes||[]).forEach(code=>{const row=node("article","admin-row"),main=node("div","admin-row-main"),issueForCode=(adminData.issues||[]).find(i=>i.id===code.source_issue_id),name=node("strong","",issueForCode?"Ausgabe Nr. "+issueForCode.edition_number+" · "+(code.label||issueForCode.title):code.label||"Ausgabencode"),value=node("code","universal-access-code",code.code),meta=node("span","admin-row-meta",(code.is_active?"Aktiv":"Gesperrt")+" · "+new Date(code.created_at).toLocaleDateString("de-DE"));main.append(name,value,meta);const actions=node("div","admin-row-actions"),copy=node("button","secondary","Code kopieren");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code.code);copy.textContent="Kopiert"}catch{copy.textContent="Code markieren"}});actions.append(copy);if(code.source_issue_id){const reset=node("button","secondary","Zurücksetzen");reset.type="button";reset.addEventListener("click",async()=>{if(!confirm("Diesen Zugangscode ersetzen? Der bisherige Code wird danach ungültig."))return;reset.disabled=true;try{const z=await adminCall("admin-issue-code",{id:code.source_issue_id});if(z.error)throw new Error(z.error);await loadAdmin();alert("Neuer Zugangscode:\\n\\n"+z.code)}catch(error){alert(error.message||"Code konnte nicht zurückgesetzt werden.")}finally{reset.disabled=false}});actions.append(reset);const toggle=node("button","secondary",code.is_active?"Sperren":"Aktivieren");toggle.type="button";toggle.addEventListener("click",async()=>{if(!confirm(code.is_active?"Diesen Zugangscode sperren?":"Diesen Zugangscode wieder aktivieren?"))return;toggle.disabled=true;try{const z=await adminCall("admin-issue-code-status",{id:code.id,is_active:!code.is_active});if(z.error)throw new Error(z.error);await loadAdmin()}catch(error){alert(error.message||"Status konnte nicht geändert werden.")}finally{toggle.disabled=false}});actions.append(toggle)}const del=node("button","secondary danger","Löschen");del.type="button";del.addEventListener("click",async()=>{if(!confirm("Diesen Zugangscode dauerhaft löschen? Er kann danach nicht mehr verwendet werden."))return;del.disabled=true;try{const z=await adminCall("admin-issue-code-delete",{id:code.id});if(z.error)throw new Error(z.error);await loadAdmin()}catch(error){alert(error.message||"Code konnte nicht gelöscht werden.")}finally{del.disabled=false}});actions.append(del);row.append(main,actions);universalHost.append(row)});if(!(adminData.universalCodes||[]).length)universalHost.append(node("p","admin-row-meta","Noch keine Ausgabencodes vorhanden."))}const personQuery=($("person-search")?.value||"").toLowerCase();$("person-list")?.replaceChildren();
  (adminData.people||[]).filter(p=>(p.name+" "+p.role_title+" "+p.category).toLowerCase().includes(personQuery)).forEach(p=>{
@@ -120,7 +119,7 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
   const account=p.user_account||null;
   if(["editor","teacher"].includes(p.category)){
    main.append(node("span","admin-row-meta",account?(account.is_active?"Benutzerkonto aktiv · "+account.username+" · "+account.role:"Benutzerkonto gesperrt · "+account.username):p.account_exists?"Bereits ein anderes Systemkonto verknüpft":"Noch kein persönliches Benutzerkonto"));
-   if(!account&&!p.account_exists&&["ADMIN","SUPERADMIN"].includes(adminUser?.role)){
+   if(!account&&!p.account_exists&&adminUser?.role==="SUPERADMIN"){
     const create=node("button","secondary","Konto erstellen");create.type="button";
     create.addEventListener("click",async()=>{
      if(!confirm("Ein persönliches "+(p.category==="teacher"?"Lehrkräfte-":"Team-")+"Konto für "+p.name+" erstellen?"))return;
@@ -211,12 +210,13 @@ $("person-search")?.addEventListener("input",renderAdminLists);$("member-access-
 function renderOwnMessages(messages){const host=$("own-user-message-list");if(!host)return;host.replaceChildren();if(!messages.length){host.append(node("p","admin-row-meta","Du hast aktuell keine persönlichen Mitteilungen."));return}messages.forEach(m=>{const card=node("article","admin-card"),head=node("div","admin-card-head"),title=node("strong","",m.title),badge=node("span","admin-status "+(m.message_type==="WARNING"?"is-used":m.message_type==="IMPORTANT"?"is-active":""),m.message_type==="WARNING"?"Warnung":m.message_type==="IMPORTANT"?"Wichtig":"Hinweis"),body=node("p","admin-card-copy",m.message),meta=node("p","admin-row-meta",new Date(m.created_at).toLocaleString("de-DE"));head.append(title,badge);card.append(head,body,meta);if(!m.is_read){const button=node("button","secondary","Als gelesen markieren");button.type="button";button.addEventListener("click",async()=>{button.disabled=true;const z=await adminCall("user-message-read",{id:m.id});if(z.error){button.disabled=false;return}const refreshed=await adminCall("user-data");renderOwnMessages(refreshed.messages||[])});card.append(button)}host.append(card)})}
 $("admin-account-settings-form")?.addEventListener("submit",async e=>{e.preventDefault();const password=$("admin-settings-password").value,confirmPassword=$("admin-settings-confirm").value,feedback=$("admin-settings-feedback"),button=e.submitter;if(password!==confirmPassword){feedback.textContent="Die Passwörter stimmen nicht überein.";return}button.disabled=true;try{const z=await adminCall("user-change-credentials",{username:$("admin-settings-username").value.trim(),password});if(z.error)throw new Error(z.error);adminUser={...adminUser,...z};$("admin-settings-password").value="";$("admin-settings-confirm").value="";feedback.textContent="Deine Zugangsdaten wurden geändert."}catch(err){feedback.textContent=err.message||"Änderung fehlgeschlagen."}finally{button.disabled=false}});
 async function loadAdmin(){
+ const teacher=adminUser?.role==="LEHRER";
  const [r,vr,mr,pr,ar,self]=await Promise.all([
-  adminCall(adminUser?.role==="LEHRER"?"teacher-issues-list":"admin-list").catch(error=>({error:error.message||"Ausgaben konnten nicht geladen werden."})),
-  adminCall("admin-voucher-requests").catch(error=>({error:error.message||"Gutscheinanfragen konnten nicht geladen werden."})),
+  teacher?Promise.resolve({issues:[]}):adminCall("admin-list").catch(error=>({error:error.message||"Ausgaben konnten nicht geladen werden."})),
+  teacher?Promise.resolve({requests:[]}):adminCall("admin-voucher-requests").catch(error=>({error:error.message||"Gutscheinanfragen konnten nicht geladen werden."})),
   adminCall("admin-messages").catch(error=>({error:error.message||"Nachrichten konnten nicht geladen werden."})),
-  adminCall("admin-people-list").catch(error=>({error:error.message||"Personen konnten nicht geladen werden."})),
-  adminCall("admin-team-applications").catch(error=>({error:error.message||"Bewerbungen konnten nicht geladen werden."})),
+  teacher?Promise.resolve({people:[]}):adminCall("admin-people-list").catch(error=>({error:error.message||"Personen konnten nicht geladen werden."})),
+  teacher?Promise.resolve({applications:[]}):adminCall("admin-team-applications").catch(error=>({error:error.message||"Bewerbungen konnten nicht geladen werden."})),
   adminCall("user-data").catch(error=>({error:error.message||"Kontodaten konnten nicht geladen werden."}))
  ]);
  if(r.error&&/Anmeldung erforderlich|session|401/i.test(r.error)){adminSession="";adminUser=null;sessionStorage.removeItem("ebelu_user_session");$("login-box").classList.remove("hidden");$("dashboard").classList.add("hidden");$("login-feedback").textContent=r.error;return}
