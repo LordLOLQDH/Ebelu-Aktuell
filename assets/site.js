@@ -120,7 +120,7 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
   const account=p.user_account||null;
   if(["editor","teacher"].includes(p.category)){
    main.append(node("span","admin-row-meta",account?(account.is_active?"Benutzerkonto aktiv · "+account.username+" · "+account.role:"Benutzerkonto gesperrt · "+account.username):p.account_exists?"Bereits ein anderes Systemkonto verknüpft":"Noch kein persönliches Benutzerkonto"));
-   if(!account&&!p.account_exists){
+   if(!account&&!p.account_exists&&["ADMIN","SUPERADMIN"].includes(adminUser?.role)){
     const create=node("button","secondary","Konto erstellen");create.type="button";
     create.addEventListener("click",async()=>{
      if(!confirm("Ein persönliches "+(p.category==="teacher"?"Lehrkräfte-":"Team-")+"Konto für "+p.name+" erstellen?"))return;
