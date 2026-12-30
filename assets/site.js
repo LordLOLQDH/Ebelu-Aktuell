@@ -105,10 +105,10 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
  if(memberHost){
   memberHost.replaceChildren();
   const memberQuery=($("member-access-search")?.value||"").toLowerCase();
-  const eligible=(adminData.people||[]).filter(p=>["editor","member","admin"].includes(p.category)&&p.is_active&&(p.name+" "+p.role_title+" "+p.category).toLowerCase().includes(memberQuery));
+  const eligible=(adminData.people||[]).filter(p=>["editor","member","teacher","admin"].includes(p.category)&&p.is_active&&(p.name+" "+p.role_title+" "+p.category).toLowerCase().includes(memberQuery));
   eligible.forEach(p=>{
    const account=p.member_account||null,row=node("article","admin-row"),main=node("div","admin-row-main"),actions=node("div","admin-row-actions");
-   main.append(node("strong","",p.name),node("span","admin-row-meta",({editor:"Redaktion",member:"Mitglied",admin:"Admin"}[p.category]||p.category)+" · "+(p.role_title||"")));
+   main.append(node("strong","",p.name),node("span","admin-row-meta",({editor:"Redaktion",member:"Mitglied",teacher:"Lehrkraft",admin:"Admin"}[p.category]||p.category)+" · "+(p.role_title||"")));
    main.append(node("span","admin-row-meta",!account?"Noch kein Zugangscode":!account.is_active?"Zugang gesperrt":account.password_configured?"Passwort eingerichtet":"Code vergeben · Passwort noch nicht eingerichtet"));
    const issue=node("button","secondary",account?"Passwort / Zugang zurücksetzen":"Zugangscode erstellen");issue.type="button";issue.addEventListener("click",async()=>{if(!confirm((account?"Einen neuen Zugangscode für ":"Einen Zugangscode für ")+p.name+" erstellen? Ein bisheriges Passwort wird ungültig."))return;issue.disabled=true;try{const z=await adminCall("admin-member-code",{person_id:p.id});if(z.error)throw new Error(z.error);alert("Neuer persönlicher Zugangscode für "+p.name+":\n\n"+z.member_code+"\n\nDas Mitglied richtet damit ein neues Passwort ein. Der Code wird nur einmal angezeigt.");await loadAdmin()}catch(error){alert(error.message||"Zugangscode konnte nicht erstellt werden.")}finally{issue.disabled=false}});
    actions.append(issue);
