@@ -195,7 +195,8 @@ Deno.serve(async(req)=>{
     if(name.length<2||name.length>100)return json({error:"Der Anzeigename muss 2 bis 100 Zeichen lang sein."},400);
     let personId=auth.account.person_id;
     if(personId){
-     const {data:person,error}=await db.from("ebelu_people").update({name,updated_at:new Date().toISOString()}).eq("id",personId).select("id").maybeSingle();
+     const category=auth.account.role==="LEHRER"?"teacher":auth.account.role==="MITGLIED"?"member":"editor";
+     const {data:person,error}=await db.from("ebelu_people").update({name,category,updated_at:new Date().toISOString()}).eq("id",personId).select("id").maybeSingle();
      if(error||!person)return json({error:"Anzeigename konnte nicht gespeichert werden."},500);
     }else{
      const category=auth.account.role==="LEHRER"?"teacher":auth.account.role==="MITGLIED"?"member":"editor";
