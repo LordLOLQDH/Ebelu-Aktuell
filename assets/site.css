@@ -694,3 +694,15 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
 .admin-push-close:hover{background:#edf4f9}
 .admin-push-menu-button{white-space:nowrap}
 @media(max-width:700px){.admin-push-overlay{align-items:flex-end;padding:10px}.admin-push-box{max-height:88vh;padding:20px;border-radius:18px 18px 12px 12px}.admin-push-modal-head{gap:10px}.admin-push-intro{flex-direction:row;align-items:flex-start}.admin-push-actions{justify-content:flex-start}}
+
+/* Public docs: practical help and direct AI handoff */
+.public-docs-howto{background:#fff}
+.public-docs-howto .docs-card{border:1px solid #dce8f2;border-radius:16px;background:#fff;padding:22px}
+.public-docs-howto .docs-card h2{margin:0 0 12px;color:#18354d;font-size:19px}
+.public-docs-howto .docs-card p{color:#5e7083;font-size:14px;line-height:1.7}
+.public-docs-howto .docs-card a{color:#1769b2;font-weight:700}
+.public-docs-howto .docs-card ol{padding-left:20px;color:#5e7083;line-height:1.7;font-size:14px}
+.public-docs-howto .docs-card li{padding-left:3px;margin:5px 0}
+.docs-ai-button{flex:0 0 auto;border:1px solid rgba(255,255,255,.65);border-radius:11px;padding:12px 17px;background:#fff;color:#123b5d;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.docs-ai-button:hover{background:#eaf4fb}
+@media(max-width:620px){.public-docs-howto .docs-card{padding:18px}.docs-ai-button{width:100%}}
