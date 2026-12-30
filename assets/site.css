@@ -863,3 +863,11 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
 .account-settings-hint{font-size:11px;color:#8797a5}
 .account-settings-details form{padding:16px;border-top:1px solid #edf1f5}
 @media(max-width:520px){.account-settings-details summary{align-items:flex-start}.account-settings-hint{max-width:105px;text-align:right}}
+
+
+/* Self-service member registration */
+.member-self-register{margin-top:18px;padding-top:16px;border-top:1px solid var(--line,#dbe3ec)}
+.member-self-register summary{cursor:pointer;color:var(--ink,#17243a);font-size:.94rem;list-style-position:inside}
+.member-self-register summary strong{color:var(--blue,#2867b2)}
+.member-self-register[open] summary{margin-bottom:16px}
+.member-self-register .admin-form-grid{margin-top:12px}
