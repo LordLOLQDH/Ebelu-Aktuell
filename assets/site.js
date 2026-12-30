@@ -177,7 +177,8 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
  s=s.replace(/~~([^~]+)~~/g,"<del>$1</del>");
  s=s.replace(/@@CODE(\d+)@@/g,(_,i)=>codes[Number(i)]||"");return s}
  function renderMarkdown(text){
- const normalized=String(text||"").replace(/\r/g,"").replace(/\\?<br\\s*\\/?\\s*>/gi,"\\n").replace(/&lt;br\\s*\\/?&gt;/gi,"\\n").replace(/^[ \\t]*[•●▪]\\s*/gm,"- ");\n const lines=normalized.split("\\n"),out=[];let i=0;
+ const normalized=String(text||"").replace(/\r/g,"").replace(/\\?<br\s*\/?\s*>/gi,"\n").replace(/&lt;br\s*\/?&gt;/gi,"\n").replace(/^[ \t]*[•●▪]\s*/gm,"- ");
+ const lines=normalized.split("\n"),out=[];let i=0;
  const cellsOf=row=>{let value=row.trim();if(value.startsWith("|"))value=value.slice(1);if(value.endsWith("|")&&!value.endsWith("\\|"))value=value.slice(0,-1);return value.replace(/\\\|/g,"@@PIPE@@").split("|").map(cell=>cell.replace(/@@PIPE@@/g,"|").trim())};
  const isTableLine=row=>row.includes("|");
  const separator=row=>{const cells=cellsOf(row);return cells.length>0&&cells.every(cell=>/^:?-{3,}:?$/.test(cell))?cells.map(cell=>cell.startsWith(":")?(cell.endsWith(":")?"center":"left"):(cell.endsWith(":")?"right":"left")):null};
