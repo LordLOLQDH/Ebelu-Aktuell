@@ -496,10 +496,11 @@ Deno.serve(async(req)=>{
   if(action==="admin-people-list"){
    const {data,error}=await db.from("ebelu_people").select("*").order("sort_order",{ascending:true}).order("name",{ascending:true});
    if(error)return json({error:"Personen konnten nicht geladen werden."},500);
-   const {data:accounts,error:accountError}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active").not("person_id","is",null);
-   if(accountError)return json({error:"Mitgliederkonten konnten nicht geladen werden."},500);
+   const canSeeAccounts=auth.account.role==="SUPERADMIN";
+   const {data:accounts,error:accountError}=canSeeAccounts?await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active").not("person_id","is",null):{data:[],error:null};
+   if(accountError)return json({error:"Konten konnten nicht geladen werden."},500);
    const accountMap=new Map((accounts||[]).map((a:Record<string,unknown>)=>[String(a.person_id),a]));
-   return json({people:(data||[]).map((p:Record<string,unknown>)=>{const linked=accountMap.get(String(p.id))||null,roleMatches=p.category==="teacher"?linked?.role==="LEHRER":p.category==="editor"?["ADMIN","SUPERADMIN"].includes(String(linked?.role||"")):p.category==="member"?linked?.role==="MITGLIED":false;return {...p,account_exists:!!linked,user_account:linked&&roleMatches?linked:null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}})});
+   return json({people:(data||[]).map((p:Record<string,unknown>)=>{const linked=accountMap.get(String(p.id))||null,roleMatches=p.category==="teacher"?linked?.role==="LEHRER":p.category==="editor"?["ADMIN","SUPERADMIN"].includes(String(linked?.role||"")):p.category==="member"?linked?.role==="MITGLIED":false;return {...p,account_exists:canSeeAccounts&&!!linked,user_account:canSeeAccounts&&linked&&roleMatches?linked:null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}})});
   }
   if(action==="admin-person-account-create"){
    const personId=String(body.person_id||"");
