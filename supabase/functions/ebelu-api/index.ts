@@ -143,7 +143,7 @@ Deno.serve(async(req)=>{
   const action=String(form?.get("action")||body.action||"");
   if(action==="member-self-register"){
    if(!await limited("member-self-register",req))return json({error:"Zu viele Kontoerstellungen. Bitte versuche es später erneut."},429);
-   const name=String(body.name||"").trim().replace(/\\s+/g," "),username=String(body.username||"").trim(),password=String(body.password||"");
+   const name=String(body.name||"").trim().replace(/\s+/g," "),username=String(body.username||"").trim(),password=String(body.password||"");
    if(name.length<2||name.length>100||!/^[A-Za-z0-9._-]{3,32}$/.test(username)||password.length<12||password.length>128)return json({error:"Bitte prüfe Name, Benutzername und Passwort. Das Passwort muss mindestens 12 Zeichen haben."},400);
    const {data:existing,error:lookupError}=await db.from("ebelu_user_accounts").select("id").eq("username_norm",username.toLowerCase()).maybeSingle();
    if(lookupError)return json({error:"Benutzername konnte nicht geprüft werden."},500);
