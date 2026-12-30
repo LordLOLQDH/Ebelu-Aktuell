@@ -41,6 +41,7 @@ async function initAdminPush(){
  if(!$("admin-push-box"))return;
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){setPushStatus("Push-Benachrichtigungen werden von diesem Browser nicht unterstützt.");setPushButtons(false);return}
  try{
+  await navigator.serviceWorker.register("./sw-admin.js",{scope:"./"});
   const state=await adminCall("admin-push-status",{client_id:adminClientId});
   if(state.error)throw new Error(state.error);
   const registration=await navigator.serviceWorker.getRegistration("./");
@@ -61,8 +62,7 @@ async function enableAdminPush(){
   if(!window.isSecureContext)throw new Error("Push benötigt eine sichere HTTPS-Verbindung.");
   const permission=await Notification.requestPermission();
   if(permission!=="granted")throw new Error("Die Benachrichtigungsberechtigung wurde nicht erteilt.");
-  const registration=await navigator.serviceWorker.register("./sw-admin.js",{scope:"./"});
-  await navigator.serviceWorker.ready;
+  const registration=await navigator.serviceWorker.ready;
   let subscription=await registration.pushManager.getSubscription();
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(ADMIN_PUSH_PUBLIC_KEY)});
   const result=await adminCall("admin-push-subscribe",{client_id:adminClientId,subscription:subscription.toJSON(),categories:selectedPushCategories(),user_agent:navigator.userAgent});
