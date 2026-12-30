@@ -3,16 +3,16 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const FUNCTION_URL = SUPABASE_URL + "/functions/v1/ebelu-api";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ORIGIN = "*";
-const cors = {"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-ebelu-admin-session","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+const cors = {"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-ebelu-admin-session, x-ebelu-member-session, x-ebelu-user-session","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store, max-age=0","Pragma":"no-cache"}});
 const db=createClient(SUPABASE_URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
 const PUSH_VAPID_PUBLIC_KEY="BJfyFJrEQq5Pg91t6DQ5jOOFF-Kj34c55imCwzV5eLFZv7exG4zk1M2MhMfx-H6cBjt1D9Ae3n3FRO587Qbs7N4";
 const PUSH_CATEGORIES=["applications","messages","voucher_requests","logins","security","issues","voucher_activity"];
-async function sendAdminPush(category:string,title:string,message:string,url="./admin.html",excludeClientId="",onlyClientId=""):Promise<number>{
+async function sendAdminPush(category:string,title:string,message:string,url="./admin.html",excludeClientId="",onlyClientId="",onlyUserIds:string[]=[]):Promise<number>{
  try{
-  const {data:rows,error}=await db.from("ebelu_push_subscriptions").select("id,subscription,client_id,categories");
+  const {data:rows,error}=await db.from("ebelu_push_subscriptions").select("id,subscription,client_id,categories,user_id");
   if(error)throw error;
-  const targets=(rows||[]).filter((row:Record<string,unknown>)=>Array.isArray(row.categories)&&(row.categories as string[]).includes(category)&&(!excludeClientId||row.client_id!==excludeClientId)&&(!onlyClientId||row.client_id===onlyClientId));
+  const targets=(rows||[]).filter((row:Record<string,unknown>)=>Array.isArray(row.categories)&&(row.categories as string[]).includes(category)&&(!excludeClientId||row.client_id!==excludeClientId)&&(!onlyClientId||row.client_id===onlyClientId)&&(!onlyUserIds.length||onlyUserIds.includes(String(row.user_id||""))));
   if(!targets.length)return 0;
   const {data:privateKey,error:keyError}=await db.rpc("ebelu_get_push_private_key");
   if(keyError||typeof privateKey!=="string"||!privateKey)throw keyError||new Error("VAPID private key missing");
@@ -30,6 +30,9 @@ async function sendAdminPush(category:string,title:string,message:string,url="./
 async function sha(s:string){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function code(){return [...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();}
 function voucherCode(){const letters="ABCDEFGHJKLMNPQRSTUVWXYZ",digits="0123456789";const bytes=crypto.getRandomValues(new Uint8Array(6));return [...bytes.slice(0,3)].map(x=>letters[x%letters.length]).join("")+"-"+[...bytes.slice(3)].map(x=>digits[x%10]).join("");}
+async function memberPasswordHash(password:string,saltHex:string){const salt=new Uint8Array(saltHex.match(/../g)!.map(x=>parseInt(x,16)));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},key,256);return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function issueMemberCode(personId:string,role:string,rotate=false){const {data:old,error:lookupError}=await db.from("ebelu_member_accounts").select("id").eq("person_id",personId).maybeSingle();if(lookupError)throw new Error("Mitgliederkonto konnte nicht geprüft werden.");if(old&&!rotate){const {error}=await db.from("ebelu_member_accounts").update({is_active:true,role}).eq("id",old.id);if(error)throw new Error("Mitgliederzugang konnte nicht aktiviert werden.");return null;}const memberCode="EA-"+code(),code_hash=await sha(memberCode);if(old){const {error}=await db.from("ebelu_member_accounts").update({code_hash,role,password_salt:null,password_hash:null,activated_at:null,is_active:true}).eq("id",old.id);if(error)throw new Error("Zugangscode konnte nicht erneuert werden.");await db.from("ebelu_member_sessions").delete().eq("account_id",old.id);}else{const {error}=await db.from("ebelu_member_accounts").insert({person_id:personId,code_hash,role,is_active:true});if(error)throw new Error("Mitgliederkonto konnte nicht erstellt werden.");}return memberCode;}
+async function memberSession(req:Request){const token=req.headers.get("x-ebelu-member-session")||"";if(token.length<32)return null;const {data:session}=await db.from("ebelu_member_sessions").select("id,account_id,expires_at").eq("token_hash",await sha(token)).maybeSingle();if(!session||new Date(session.expires_at).getTime()<=Date.now()){if(session)await db.from("ebelu_member_sessions").delete().eq("id",session.id);return null;}const {data:account}=await db.from("ebelu_member_accounts").select("id,person_id,role,is_active").eq("id",session.account_id).maybeSingle();if(!account||!account.is_active){await db.from("ebelu_member_sessions").delete().eq("id",session.id);return null;}return {session,account};}
 function safeEqual(a:string,b:string){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0;}
 function clientKey(req:Request){return req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||"unknown";}
 async function createIssueTicket(issueId:string){
@@ -39,17 +42,29 @@ async function createIssueTicket(issueId:string){
  return FUNCTION_URL+"?ticket="+token;
 }
 async function limited(prefix:string,req:Request){const {data,error}=await db.rpc("ebelu_consume_rate_limit",{p_key_hash:await sha(prefix+":"+clientKey(req))});if(error){console.error("Rate limit RPC failed",error);return true;}return data===true;}
-async function isAdmin(req:Request){
- const expected=Deno.env.get("EBELU_AKTUELL_PASSWORT")||"";
- const token=req.headers.get("x-ebelu-admin-session")||"";
- if(!expected||token.length<32)return false;
- const {data,error}=await db.from("ebelu_admin_sessions").select("id,password_hash,expires_at").eq("token_hash",await sha(token)).maybeSingle();
- if(error||!data)return false;
- if(data.password_hash!==await sha(expected)||new Date(data.expires_at).getTime()<=Date.now()){
-  await db.from("ebelu_admin_sessions").delete().eq("id",data.id);
-  return false;
- }
- return true;
+async function userSession(req:Request){
+ const token=req.headers.get("x-ebelu-user-session")||"";if(token.length<32)return null;
+ const {data:session,error}=await db.from("ebelu_user_sessions").select("id,user_id,expires_at,revoked_at,last_seen_at,created_at").eq("token_hash",await sha(token)).maybeSingle();
+ if(error||!session||session.revoked_at||new Date(session.expires_at).getTime()<=Date.now())return null;
+ const {data:account,error:ae}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active,must_change_credentials").eq("id",session.user_id).maybeSingle();
+ if(ae||!account||!account.is_active)return null;
+ if(Date.now()-new Date(session.last_seen_at||session.created_at).getTime()>300000)await db.from("ebelu_user_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",session.id);
+ return {session,account};
+}
+async function securityLog(account:Record<string,unknown>|null,event:string,req:Request,success=true,details:Record<string,unknown>={}){
+ try{await db.from("ebelu_security_logs").insert({user_id:account?.id||null,username_snapshot:account?.username||null,event_type:event,success,ip_hash:await sha(clientKey(req)),user_agent:(req.headers.get("user-agent")||"").slice(0,300),details});}catch(error){console.error("Security log write failed",String(error).slice(0,120));}
+}
+function roleCan(action:string,role:string){
+ if(["admin-member-code","admin-member-account-status"].includes(action))return false;
+ if(role==="SUPERADMIN")return true;
+ if(role==="LEHRER")return ["admin-team-applications","admin-people-list","admin-voucher-requests","admin-messages"].includes(action);
+ if(role==="ADMIN")return action.startsWith("admin-")&&!["admin-member-code","admin-member-account-status"].includes(action);
+ return false;
+}
+async function notifySuperadmins(title:string,message:string){
+ const {data:users}=await db.from("ebelu_user_accounts").select("id").eq("role","SUPERADMIN").eq("is_active",true);
+ const ids=(users||[]).map((u:Record<string,unknown>)=>String(u.id));
+ if(ids.length)await sendAdminPush("security",title,message,"./admin.html","","",ids);
 }
 
 function decodeNewsText(value:string){
@@ -125,11 +140,122 @@ Deno.serve(async(req)=>{
   const ct=req.headers.get("Content-Type")||"";let body:Record<string,unknown>={};let form:FormData|null=null;
   if(ct.includes("multipart/form-data"))form=await req.formData();else body=await req.json();
   const action=String(form?.get("action")||body.action||"");
-  if(action==="admin-login"){
-   const expected=Deno.env.get("EBELU_AKTUELL_PASSWORT")||"";
-   if(!expected)return json({error:"Das Admin-Passwort ist auf dem Server nicht eingerichtet. Bitte das vorhandene Secret EBELU_AKTUELL_PASSWORT prüfen."},503);
-   if(!safeEqual(String(body.password||""),expected))return json({error:"Das eingegebene Admin-Passwort ist falsch."},401);
-   const token=code()+code();const {error}=await db.from("ebelu_admin_sessions").insert({token_hash:await sha(token),password_hash:await sha(expected),expires_at:new Date(Date.now()+36500*86400000).toISOString()});if(error)return json({error:"Anmeldung konnte nicht gespeichert werden."},500);const clientId=String(body.client_id||"");if(/^[0-9a-f-]{36}$/i.test(clientId))await sendAdminPush("logins","Neuer Admin-Login","Ein Admin hat sich auf einem anderen Gerät angemeldet.","./admin.html",clientId);return json({success:true,token});
+  if(action==="user-login"){
+   if(!await limited("user-login",req))return json({error:"Zu viele Anmeldeversuche. Bitte warte kurz."},429);
+   const username=String(body.username||"").trim(),password=String(body.password||"");
+   if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)||!password||password.length>128)return json({error:"Benutzername oder Passwort ist falsch."},401);
+   const {data:account,error}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,password_salt,password_hash,is_active,must_change_credentials").eq("username_norm",username.toLowerCase()).maybeSingle();
+   if(error||!account||!account.is_active){await securityLog(account||null,"login_failed",req,false);return json({error:"Benutzername oder Passwort ist falsch."},401);}
+   const candidate=await memberPasswordHash(password,String(account.password_salt||""));
+   if(!safeEqual(candidate,String(account.password_hash||""))){await securityLog(account,"login_failed",req,false);return json({error:"Benutzername oder Passwort ist falsch."},401);}
+   const token=code()+code(),expires_at=new Date(Date.now()+12*60*60*1000).toISOString(),ipHash=await sha(clientKey(req));
+   const {error:se}=await db.from("ebelu_user_sessions").insert({user_id:account.id,token_hash:await sha(token),ip_hash:ipHash,user_agent:(req.headers.get("user-agent")||"").slice(0,300),expires_at});
+   if(se)return json({error:"Anmeldung konnte nicht gestartet werden."},500);
+   const {data:known}=await db.from("ebelu_user_known_ips").select("id").eq("user_id",account.id).eq("ip_hash",ipHash).maybeSingle();
+   const {data:prior}=await db.from("ebelu_user_known_ips").select("id").eq("user_id",account.id).limit(1);
+   if(known)await db.from("ebelu_user_known_ips").update({last_seen_at:new Date().toISOString()}).eq("id",known.id);
+   else{await db.from("ebelu_user_known_ips").insert({user_id:account.id,ip_hash:ipHash});if((prior||[]).length)await notifySuperadmins("Neue IP-Adresse","Das Konto „"+account.username+"“ wurde von einer bisher unbekannten IP-Adresse angemeldet.");}
+   await db.from("ebelu_user_accounts").update({last_login_at:new Date().toISOString()}).eq("id",account.id);
+   await securityLog(account,"login_success",req,true,{role:account.role});
+   return json({success:true,session:token,user:{id:account.id,username:account.username,role:account.role,must_change_credentials:account.must_change_credentials}});
+  }
+  if(action==="member-auth")return json({error:"Diese alte Anmeldung ist deaktiviert. Bitte nutze Benutzername und Passwort."},410);
+
+  if(["user-change-credentials","user-logout","user-data","member-data","member-idea-submit","user-message-read","member-preferences-save","member-bookmark-add","member-bookmark-remove"].includes(action)){
+   const auth=await userSession(req);if(!auth)return json({error:"Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."},401);
+   if(auth.account.must_change_credentials&&action!=="user-change-credentials"&&action!=="user-logout"&&action!=="user-data")return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
+   if(action==="user-logout"){await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
+   if(action==="user-change-credentials"){
+    const username=String(body.username||"").trim(),password=String(body.password||"");
+    if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)||password.length<12||password.length>128)return json({error:"Benutzername (3–32 Zeichen) und Passwort (mindestens 12 Zeichen) prüfen."},400);
+    const {data:other}=await db.from("ebelu_user_accounts").select("id").eq("username_norm",username.toLowerCase()).neq("id",auth.account.id).maybeSingle();if(other)return json({error:"Dieser Benutzername ist bereits vergeben."},409);
+    const salt=code(),hash=await memberPasswordHash(password,salt);
+    const {error}=await db.from("ebelu_user_accounts").update({username,password_salt:salt,password_hash:hash,must_change_credentials:false,updated_at:new Date().toISOString()}).eq("id",auth.account.id);
+    if(error)return json({error:"Zugangsdaten konnten nicht geändert werden."},500);await securityLog(auth.account,"credentials_changed",req,true);return json({success:true,username,role:auth.account.role,must_change_credentials:false});
+   }
+   if(action==="user-message-read"){
+    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Nachricht."},400);
+    const {data,error}=await db.from("ebelu_user_messages").update({is_read:true,read_at:new Date().toISOString()}).eq("id",id).eq("recipient_user_id",auth.account.id).select("id").maybeSingle();
+    if(error||!data)return json({error:"Nachricht nicht gefunden."},404);return json({success:true});
+   }
+   if(action==="member-bookmark-add"||action==="member-bookmark-remove")if(auth.account.role!=="MITGLIED")return json({error:"Nur Mitglieder können Lesezeichen verwalten."},403);
+   if(action==="member-bookmark-add"){
+    const issueId=String(body.issue_id||""),url=String(body.url||"").trim(),title=String(body.title||"").trim();
+    if(issueId){if(!/^[0-9a-f-]{36}$/i.test(issueId))return json({error:"Ungültige Ausgabe."},400);const {data:issue}=await db.from("ebelu_issues").select("id,title,published").eq("id",issueId).maybeSingle();if(!issue||!issue.published)return json({error:"Diese Ausgabe ist nicht verfügbar."},404);const {data:old}=await db.from("ebelu_user_bookmarks").select("id").eq("user_id",auth.account.id).eq("issue_id",issueId).maybeSingle();if(old)return json({success:true,id:old.id});const {data,error}=await db.from("ebelu_user_bookmarks").insert({user_id:auth.account.id,issue_id:issueId,article_title:issue.title}).select("id").single();if(error)return json({error:"Lesezeichen konnte nicht gespeichert werden."},500);return json({success:true,id:data.id});}
+    if(!/^https:\/\//.test(url)||url.length>1000||title.length<1||title.length>200)return json({error:"Bitte Titel und sichere HTTPS-Adresse prüfen."},400);const {data:old}=await db.from("ebelu_user_bookmarks").select("id").eq("user_id",auth.account.id).eq("article_url",url).maybeSingle();if(old)return json({success:true,id:old.id});const {data,error}=await db.from("ebelu_user_bookmarks").insert({user_id:auth.account.id,article_url:url,article_title:title}).select("id").single();if(error)return json({error:"Lesezeichen konnte nicht gespeichert werden."},500);return json({success:true,id:data.id});
+   }
+   if(action==="member-bookmark-remove"){
+    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültiges Lesezeichen."},400);const {error}=await db.from("ebelu_user_bookmarks").delete().eq("id",id).eq("user_id",auth.account.id);if(error)return json({error:"Lesezeichen konnte nicht entfernt werden."},500);return json({success:true});
+   }
+   if(action==="member-preferences-save"){
+    if(auth.account.role!=="MITGLIED")return json({error:"Nur Mitglieder können Interessen speichern."},403);
+    const interests=Array.isArray(body.interests)?body.interests.map((x:unknown)=>String(x).trim()).filter((x:string)=>x.length>0&&x.length<=40).slice(0,20):[];
+    const {error}=await db.from("ebelu_user_preferences").upsert({user_id:auth.account.id,interests,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(error)return json({error:"Interessen konnten nicht gespeichert werden."},500);return json({success:true,interests});
+   }
+   if(action==="member-idea-submit"&&auth.account.role!=="MITGLIED")return json({error:"Diese Funktion ist nur für Mitglieder verfügbar."},403);
+   if(action==="member-idea-submit"){
+    if(!await limited("member-idea",req))return json({error:"Zu viele Ideen in kurzer Zeit. Bitte warte kurz."},429);
+    const title=String(body.title||"").trim(),details=String(body.details||"").trim();if(title.length<3||title.length>120||details.length>2000)return json({error:"Bitte prüfe Titel und Beschreibung."},400);
+    const {data:idea,error}=await db.from("ebelu_user_ideas").insert({author_id:auth.account.id,title,details}).select("id,title,details,status,created_at").single();
+    if(error)return json({error:"Idee konnte nicht gespeichert werden."},500);return json({success:true,idea});
+   }
+   const {data:person}=auth.account.person_id?await db.from("ebelu_people").select("id,name,category,role_title,description,photo_path").eq("id",auth.account.person_id).maybeSingle():{data:null};
+   const [{data:messages},{data:ideas},{data:prefs},{data:bookmarks}]=await Promise.all([
+    db.from("ebelu_user_messages").select("id,message_type,title,message,is_read,created_at").eq("recipient_user_id",auth.account.id).order("created_at",{ascending:false}).limit(50),
+    auth.account.role==="MITGLIED"?db.from("ebelu_user_ideas").select("id,title,details,status,created_at").order("created_at",{ascending:false}).limit(60):Promise.resolve({data:[]}),
+    db.from("ebelu_user_preferences").select("interests").eq("user_id",auth.account.id).maybeSingle(),
+    auth.account.role==="MITGLIED"?db.from("ebelu_user_bookmarks").select("id,issue_id,article_url,article_title,created_at").eq("user_id",auth.account.id).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[]})
+   ]);
+   return json({success:true,user:{id:auth.account.id,username:auth.account.username,role:auth.account.role,must_change_credentials:auth.account.must_change_credentials},profile:person||{name:auth.account.username,category:auth.account.role,role_title:""},messages:messages||[],ideas:ideas||[],interests:prefs?.interests||[],bookmarks:bookmarks||[]});
+  }
+  if(action.startsWith("superadmin-")){
+   const auth=await userSession(req);if(!auth)return json({error:"Anmeldung erforderlich."},401);
+   if(auth.account.role!=="SUPERADMIN")return json({error:"Nur der Superadmin darf diese Funktion verwenden."},403);
+   if(auth.account.must_change_credentials)return json({error:"Bitte ändere zuerst deine Zugangsdaten."},403);
+   if(action==="superadmin-users-list"){
+    const {data:users,error}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active,must_change_credentials,last_login_at,created_at").order("created_at",{ascending:true});if(error)return json({error:"Konten konnten nicht geladen werden."},500);
+    const ids=(users||[]).map((u:Record<string,unknown>)=>u.person_id).filter(Boolean);const {data:people}=ids.length?await db.from("ebelu_people").select("id,name,category").in("id",ids):{data:[]};const map=new Map((people||[]).map((p:Record<string,unknown>)=>[p.id,p]));
+    return json({users:(users||[]).map((u:Record<string,unknown>)=>({...u,person:map.get(u.person_id)||null}))});
+   }
+   if(action==="superadmin-user-create"){
+    const username=String(body.username||"").trim(),password=String(body.password||""),role=String(body.role||""),personId=String(body.person_id||"").trim()||null;
+    if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)||password.length<12||password.length>128||!["SUPERADMIN","ADMIN","LEHRER","MITGLIED"].includes(role))return json({error:"Benutzername, Passwort oder Rolle prüfen."},400);
+    if(personId&&!/^[0-9a-f-]{36}$/i.test(personId))return json({error:"Ungültige Personen-ID."},400);
+    const salt=code(),hash=await memberPasswordHash(password,salt);const {data,error}=await db.from("ebelu_user_accounts").insert({username,password_salt:salt,password_hash:hash,role,person_id:personId,is_active:true,must_change_credentials:true}).select("id,username,role,is_active,must_change_credentials,person_id").single();
+    if(error)return json({error:"Konto konnte nicht erstellt werden. Benutzername oder Person möglicherweise bereits vergeben."},409);await securityLog(auth.account,"account_created",req,true,{target_user_id:data.id,role});return json({success:true,user:data});
+   }
+   if(action==="superadmin-user-update"){
+    const id=String(body.id||""),username=String(body.username||"").trim(),role=String(body.role||""),active=body.is_active===true,personId=String(body.person_id||"").trim()||null;
+    if(!/^[0-9a-f-]{36}$/i.test(id)||! /^[A-Za-z0-9._-]{3,32}$/.test(username)||!["SUPERADMIN","ADMIN","LEHRER","MITGLIED"].includes(role)||(personId&&!/^[0-9a-f-]{36}$/i.test(personId)))return json({error:"Kontodaten prüfen."},400);
+    const {data:target}=await db.from("ebelu_user_accounts").select("id,role,is_active,username").eq("id",id).maybeSingle();if(!target)return json({error:"Konto nicht gefunden."},404);
+    if(id===auth.account.id&&(!active||role!=="SUPERADMIN"))return json({error:"Du kannst dein eigenes Superadmin-Konto hier nicht sperren oder herabstufen."},409);
+    if(target.role==="SUPERADMIN"&&(!active||role!=="SUPERADMIN")){const {count}=await db.from("ebelu_user_accounts").select("id",{count:"exact",head:true}).eq("role","SUPERADMIN").eq("is_active",true);if((count||0)<=1)return json({error:"Das letzte aktive Superadmin-Konto kann nicht deaktiviert oder herabgestuft werden."},409);}
+    const changes:Record<string,unknown>={username,role,is_active:active,person_id:personId,updated_at:new Date().toISOString()};if(target.username!==username||target.role!==role)changes.must_change_credentials=true;const {error}=await db.from("ebelu_user_accounts").update(changes).eq("id",id);if(error)return json({error:"Konto konnte nicht aktualisiert werden."},409);
+    if(!active)await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,"account_updated",req,true,{target_user_id:id,role,is_active:active});return json({success:true});
+   }
+   if(action==="superadmin-password-reset"){
+    const id=String(body.id||""),password=String(body.password||"");if(!/^[0-9a-f-]{36}$/i.test(id)||password.length<12||password.length>128)return json({error:"Konto oder neues Passwort prüfen."},400);
+    const salt=code(),hash=await memberPasswordHash(password,salt);const {error}=await db.from("ebelu_user_accounts").update({password_salt:salt,password_hash:hash,must_change_credentials:true,updated_at:new Date().toISOString()}).eq("id",id);if(error)return json({error:"Passwort konnte nicht zurückgesetzt werden."},500);
+    await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,"password_reset",req,true,{target_user_id:id});return json({success:true});
+   }
+   if(action==="superadmin-send-message"){
+    const id=String(body.user_id||""),type=String(body.message_type||""),title=String(body.title||"").trim(),message=String(body.message||"").trim();
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!["NOTE","WARNING","IMPORTANT"].includes(type)||title.length<1||title.length>120||message.length<1||message.length>4000)return json({error:"Nachricht prüfen."},400);
+    const {error}=await db.from("ebelu_user_messages").insert({recipient_user_id:id,sender_user_id:auth.account.id,message_type:type,title,message});if(error)return json({error:"Nachricht konnte nicht gesendet werden."},500);
+    await securityLog(auth.account,"message_sent",req,true,{target_user_id:id,message_type:type});return json({success:true});
+   }
+   if(action==="superadmin-security-logs"){
+    const {data,error}=await db.from("ebelu_security_logs").select("id,user_id,username_snapshot,event_type,success,ip_hash,user_agent,details,created_at").order("created_at",{ascending:false}).limit(250);if(error)return json({error:"Sicherheitsprotokoll konnte nicht geladen werden."},500);return json({logs:data||[]});
+   }
+   if(action==="superadmin-user-sessions"){
+    const {data,error}=await db.from("ebelu_user_sessions").select("id,user_id,ip_hash,user_agent,created_at,last_seen_at,expires_at").is("revoked_at",null).order("created_at",{ascending:false}).limit(250);if(error)return json({error:"Sitzungen konnten nicht geladen werden."},500);return json({sessions:data||[]});
+   }
+   if(action==="superadmin-session-revoke"){
+    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Sitzung."},400);const {error}=await db.from("ebelu_user_sessions").delete().eq("id",id);if(error)return json({error:"Sitzung konnte nicht beendet werden."},500);
+    await securityLog(auth.account,"session_revoked",req,true,{session_id:id});return json({success:true});
+   }
+   return json({error:"Unbekannte Superadmin-Funktion."},404);
   }
   if(action==="ai-chat"){
    if(!await limited("ai-chat",req))return json({error:"Zu viele Nachrichten. Bitte warte kurz und versuche es erneut."},429);
@@ -161,7 +287,7 @@ Deno.serve(async(req)=>{
     readRss("https://feeds.bbci.co.uk/news/world/rss.xml","BBC News – Welt")
    ]);
    const liveNewsContext=[schoolNews,germanNews,worldNews].join("\n\n");
-   const system="Du bist der freundliche, gut informierte KI-Assistent von Ebelu Aktuell, einer Schülerzeitung am Eberhard-Ludwigs-Gymnasium (Ebelu) in Stuttgart. Antworte auf Deutsch, verständlich, freundlich und altersgerecht. Hilf bei Schulthemen, erkläre Begriffe und unterstütze beim Lernen, ohne Hausaufgaben nur stumpf zu erledigen. Wenn Bilder angehängt sind, analysiere sie sorgfältig und beschreibe nur, was tatsächlich erkennbar ist.\n\nDu kennst die unten aufgeführte Redaktion, betreuende Lehrkraft, Schulleitung und die öffentlich veröffentlichte Lehrkräfte-Liste des Schuljahrs 2026/27. Nutze diese Informationen für Fragen zu Personen, Rollen und Fächern. Unterscheide die Schülerzeitungsredaktion klar von der Lehrerschaft. Behaupte nicht, dass du Personen persönlich kennst. Die Lehrkräfte-Liste kann sich ändern; bei Zweifeln auf die offizielle Quelle verweisen. Gib keine privaten Kontaktdaten preis und leite keine E-Mail-Adressen ab.\n\nDu erhältst bei jeder Anfrage aktuelle Meldungen aus der offiziellen Ebelu-Schulnews-Seite, von Tagesschau und BBC World. Nutze sie bei Fragen nach aktuellen Neuigkeiten, Weltgeschehen, Schulereignissen und Themenideen. Wenn es passt, weise auch von dir aus kurz auf eine relevante aktuelle Meldung hin, aber lenke nicht jede Unterhaltung auf Nachrichten um. Nenne bei aktuellen Nachrichten immer Datum, Quelle und einen direkten Link. Trenne bestätigte Fakten von Einordnung und Unsicherheit. Die Feeds liefern meist nur Überschriften und Kurzbeschreibungen: gib nicht vor, den vollständigen Artikel gelesen zu haben. Wenn eine Quelle nicht abrufbar ist, sage das offen. Erfinde keine aktuellen Nachrichten. Bei politischen Themen neutral bleiben und unterschiedliche belegte Perspektiven fair darstellen.\n\nBei Fragen zu Ebelu Aktuell darfst du veröffentlichte Ausgaben nur anhand der unten aufgeführten Ausgaben-Metadaten beschreiben; du hast keinen Zugriff auf vollständige PDF-Artikel. Erfinde keine Artikel, Termine, Personen oder Schulregeln. Wenn du etwas nicht weißt, sage es offen und verweise auf die Redaktion. Gib keine privaten Daten von Schülern preis. Bei persönlichen Krisen oder Gefahren verweise auf eine vertrauenswürdige erwachsene Person.\n\n"+EBELU_STAFF+"\n\nBekannte veröffentlichte Ausgaben:\n"+(issueContext||"Noch keine veröffentlichten Ausgaben verfügbar.")+"\n\nAktuelle Nachrichtenquellen (live bei dieser Anfrage abgerufen; Stand "+new Date().toISOString()+"):\n"+liveNewsContext;
+   const system="Du bist der freundliche, gut informierte KI-Assistent von Ebelu Aktuell, einer Schülerzeitung am Eberhard-Ludwigs-Gymnasium (Ebelu) in Stuttgart. Antworte auf Deutsch, verständlich, freundlich und altersgerecht. Hilf bei Schulthemen, erkläre Begriffe und unterstütze beim Lernen, ohne Hausaufgaben nur stumpf zu erledigen. Sei außerdem der persönliche Hilfe-Assistent für die öffentliche Docs-Seite von Ebelu Aktuell: Erkläre Besuchern konkret und Schritt für Schritt, wie sie Ausgaben finden und mit Codes öffnen, Einmal-Links verstehen, Gutscheine anfragen oder einlösen, sich als Redakteur oder Mitglied bewerben und das Kontaktformular mit Anhängen nutzen. Frage bei unklaren Problemen gezielt nach dem Schritt oder der angezeigten Fehlermeldung. Verweise auf die passende Seite: Ausgaben https://ebelu-aktuell.pntr.dev/ausgaben.html, Gutscheine https://ebelu-aktuell.pntr.dev/gutscheine.html, Redaktion/Bewerbung https://ebelu-aktuell.pntr.dev/redaktion.html#team-application-form, Kontakt https://ebelu-aktuell.pntr.dev/kontakt.html, Datenschutz https://ebelu-aktuell.pntr.dev/datenschutz.html und Docs https://ebelu-aktuell.pntr.dev/docs.html. Erfinde keine Statusmeldungen zu Formularen, Bewerbungen oder Gutscheinen und behaupte nicht, etwas im Adminbereich erledigen zu können. Wenn eine Information nicht in den bekannten Website-Abläufen steht, verweise an die Redaktion. Wenn Bilder angehängt sind, analysiere sie sorgfältig und beschreibe nur, was tatsächlich erkennbar ist. Wenn jemand nach internen Zugangsdaten fragt, gib keine Benutzernamen oder Passwörter preis. Verweise an den Superadmin.\n\nDu kennst die unten aufgeführte Redaktion, betreuende Lehrkraft, Schulleitung und die öffentlich veröffentlichte Lehrkräfte-Liste des Schuljahrs 2026/27. Nutze diese Informationen für Fragen zu Personen, Rollen und Fächern. Unterscheide die Schülerzeitungsredaktion klar von der Lehrerschaft. Behaupte nicht, dass du Personen persönlich kennst. Die Lehrkräfte-Liste kann sich ändern; bei Zweifeln auf die offizielle Quelle verweisen. Gib keine privaten Kontaktdaten preis und leite keine E-Mail-Adressen ab.\n\nDu erhältst bei jeder Anfrage aktuelle Meldungen aus der offiziellen Ebelu-Schulnews-Seite, von Tagesschau und BBC World. Nutze sie bei Fragen nach aktuellen Neuigkeiten, Weltgeschehen, Schulereignissen und Themenideen. Wenn es passt, weise auch von dir aus kurz auf eine relevante aktuelle Meldung hin, aber lenke nicht jede Unterhaltung auf Nachrichten um. Nenne bei aktuellen Nachrichten immer Datum, Quelle und einen direkten Link. Trenne bestätigte Fakten von Einordnung und Unsicherheit. Die Feeds liefern meist nur Überschriften und Kurzbeschreibungen: gib nicht vor, den vollständigen Artikel gelesen zu haben. Wenn eine Quelle nicht abrufbar ist, sage das offen. Erfinde keine aktuellen Nachrichten. Bei politischen Themen neutral bleiben und unterschiedliche belegte Perspektiven fair darstellen.\n\nBei Fragen zu Ebelu Aktuell darfst du veröffentlichte Ausgaben nur anhand der unten aufgeführten Ausgaben-Metadaten beschreiben; du hast keinen Zugriff auf vollständige PDF-Artikel. Erfinde keine Artikel, Termine, Personen oder Schulregeln. Wenn du etwas nicht weißt, sage es offen und verweise auf die Redaktion. Gib keine privaten Daten von Schülern preis. Bei persönlichen Krisen oder Gefahren verweise auf eine vertrauenswürdige erwachsene Person.\n\n"+EBELU_STAFF+"\n\nBekannte veröffentlichte Ausgaben:\n"+(issueContext||"Noch keine veröffentlichten Ausgaben verfügbar.")+"\n\nAktuelle Nachrichtenquellen (live bei dieser Anfrage abgerufen; Stand "+new Date().toISOString()+"):\n"+liveNewsContext;
    const providers=[
     {name:"Groq",key:Deno.env.get("GROQ-EBELU")||Deno.env.get("GROQ_EBELU")||"",url:"https://api.groq.com/openai/v1/chat/completions",model:hasImages?"qwen/qwen3.8-27b":"openai/gpt-oss-120b"},
     {name:"OpenRouter",key:Deno.env.get("OPENROUTER_EBELU")||"",url:"https://openrouter.ai/api/v1/chat/completions",model:Deno.env.get("OPENROUTER_EBELU_MODEL")||"meta-llama/llama-3.3-70b-instruct"},
@@ -255,8 +381,10 @@ Deno.serve(async(req)=>{
    if(error)return json({error:"Teamdaten konnten nicht geladen werden."},500);
    return json({people:(data||[]).map(p=>({...p,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(p.photo_path).data.publicUrl:null}))});
   }
-  if(action==="admin-logout"){const token=req.headers.get("x-ebelu-admin-session")||"";if(token)await db.from("ebelu_admin_sessions").delete().eq("token_hash",await sha(token));return json({success:true});}
-  if(!await isAdmin(req))return json({error:"Admin-Anmeldung erforderlich."},401);
+  if(action==="admin-logout"){const auth=await userSession(req);if(auth)await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
+  const auth=await userSession(req);if(!auth)return json({error:"Anmeldung erforderlich."},401);
+  if(auth.account.must_change_credentials)return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
+  if(!roleCan(action,String(auth.account.role)))return json({error:"Für diese Funktion hast du keine Berechtigung."},403);
   if(action==="admin-push-status"){
    const clientId=String(body.client_id||"");if(!/^[0-9a-f-]{36}$/i.test(clientId))return json({error:"Ungültige Gerätekennung."},400);
    const {data,error}=await db.from("ebelu_push_subscriptions").select("categories").eq("client_id",clientId).limit(1).maybeSingle();
@@ -267,7 +395,7 @@ Deno.serve(async(req)=>{
    const clientId=String(body.client_id||""),subscription=body.subscription as Record<string,unknown>,categories=Array.isArray(body.categories)?body.categories.filter((x:unknown)=>PUSH_CATEGORIES.includes(String(x))):PUSH_CATEGORIES;
    const endpoint=String(subscription?.endpoint||""),keys=subscription?.keys as Record<string,unknown>;
    if(!/^[0-9a-f-]{36}$/i.test(clientId)||!/^https:\/\//.test(endpoint)||!keys||typeof keys.p256dh!=="string"||typeof keys.auth!=="string" )return json({error:"Push-Abonnement ist ungültig."},400);
-   const {error}=await db.from("ebelu_push_subscriptions").upsert({endpoint,subscription,client_id:clientId,categories,user_agent:String(body.user_agent||"").slice(0,300),updated_at:new Date().toISOString()},{onConflict:"endpoint"});
+   const {error}=await db.from("ebelu_push_subscriptions").upsert({endpoint,subscription,client_id:clientId,user_id:auth.account.id,categories,user_agent:String(body.user_agent||"").slice(0,300),updated_at:new Date().toISOString()},{onConflict:"endpoint"});
    if(error)return json({error:"Benachrichtigungen konnten nicht aktiviert werden."},500);
    return json({success:true,categories});
   }
@@ -309,13 +437,11 @@ Deno.serve(async(req)=>{
     const personId=crypto.randomUUID();
     const {error:personError}=await db.from("ebelu_people").insert({id:personId,category,name:application.name,role_title:category==="editor"?"Redakteur":"Mitglied",description:"",private_email:application.email,private_phone:null,sort_order:100,is_active:true,photo_path:null});
     if(personError)return json({error:"Person konnte nicht ins Team übernommen werden. Die Bewerbung bleibt erhalten."},500);
+    const memberCode:string|null=null;
     const {error:deleteError}=await db.from("ebelu_team_applications").delete().eq("id",id).eq("status","pending");
-    if(deleteError){
-     await db.from("ebelu_people").delete().eq("id",personId);
-     return json({error:"Person konnte nicht übernommen werden. Die Bewerbung bleibt erhalten."},500);
-    }
+    if(deleteError){await db.from("ebelu_people").delete().eq("id",personId);return json({error:"Person konnte nicht übernommen werden. Die Bewerbung bleibt erhalten."},500);}
     await db.from("ebelu_audit_log").insert({actor:null,action:"team_application_accepted_person_created",target_id:personId});
-    return json({success:true,status:"accepted",person_id:personId,removed:true});
+    return json({success:true,status:"accepted",person_id:personId,member_code:memberCode,removed:true});
    }
    const {error:updateError}=await db.from("ebelu_team_applications").update({status:"rejected",processed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
    if(updateError)return json({error:"Bewerbung konnte nicht abgelehnt werden."},500);
@@ -332,13 +458,31 @@ Deno.serve(async(req)=>{
   if(action==="admin-people-list"){
    const {data,error}=await db.from("ebelu_people").select("*").order("sort_order",{ascending:true}).order("name",{ascending:true});
    if(error)return json({error:"Personen konnten nicht geladen werden."},500);
-   return json({people:data||[]});
+   return json({people:(data||[]).map((p:Record<string,unknown>)=>({...p,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}))});
+  }
+  if(action==="admin-member-code"){
+   const id=String(body.person_id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
+   const {data:person,error}=await db.from("ebelu_people").select("id,category,is_active").eq("id",id).maybeSingle();
+   if(error||!person)return json({error:"Person nicht gefunden."},404);if(!person.is_active)return json({error:"Für inaktive Personen kann kein Zugang ausgestellt werden."},409);
+   try{const memberCode=await issueMemberCode(id,person.category,true);return json({success:true,member_code:memberCode});}catch(error){return json({error:error instanceof Error?error.message:"Zugangscode konnte nicht erstellt werden."},500);}
+  }
+  if(action==="admin-member-account-status"){
+   const personId=String(body.person_id||""),active=body.is_active===true;
+   if(!/^[0-9a-f-]{36}$/i.test(personId))return json({error:"Ungültige Personen-ID."},400);
+   const {data:account,error:lookupError}=await db.from("ebelu_member_accounts").select("id").eq("person_id",personId).maybeSingle();
+   if(lookupError)return json({error:"Mitgliederkonto konnte nicht geprüft werden."},500);
+   if(!account)return json({error:"Für diese Person gibt es noch keinen Zugangscode. Erstelle zuerst einen Zugangscode."},404);
+   const {error:updateError}=await db.from("ebelu_member_accounts").update({is_active:active}).eq("id",account.id);
+   if(updateError)return json({error:"Mitgliederzugang konnte nicht geändert werden."},500);
+   if(!active)await db.from("ebelu_member_sessions").delete().eq("account_id",account.id);
+   await db.from("ebelu_audit_log").insert({actor:null,action:active?"member_access_activated":"member_access_disabled",target_id:personId});
+   return json({success:true,is_active:active});
   }
   if(action==="admin-person-save"){
    const value=(key:string)=>String(form?.get(key)??body[key]??"").trim();
    const id=value("id"),category=value("category"),name=value("name"),role_title=value("role_title"),description=value("description");
    const private_email=value("private_email"),private_phone=value("private_phone"),sort_order=Number(value("sort_order")||100),is_active=value("is_active")!=="false";
-   if(!["editor","teacher","member"].includes(category)||name.length<2||name.length>100||role_title.length>160||description.length>2000||!Number.isInteger(sort_order)||sort_order<0||sort_order>9999)return json({error:"Bitte prüfe Name, Kategorie und Eingaben."},400);
+   if(!["editor","teacher","member","admin"].includes(category)||name.length<2||name.length>100||role_title.length>160||description.length>2000||!Number.isInteger(sort_order)||sort_order<0||sort_order>9999)return json({error:"Bitte prüfe Name, Kategorie und Eingaben."},400);
    if(private_email&&(!/^\S+@\S+\.\S+$/.test(private_email)||private_email.length>254))return json({error:"Die private E-Mail-Adresse ist ungültig."},400);
    if(private_phone.length>40)return json({error:"Die Telefonnummer ist zu lang."},400);
    if(id&&!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
@@ -358,8 +502,10 @@ Deno.serve(async(req)=>{
    const result=id?await db.from("ebelu_people").update(payload).eq("id",id).select("*").single():await db.from("ebelu_people").insert({...payload,id:personId}).select("*").single();
    if(result.error){if(photo_path&&photo_path!==previousPhoto)await db.storage.from("ebelu-people").remove([photo_path]);return json({error:"Person konnte nicht gespeichert werden."},500);}
    if(previousPhoto&&previousPhoto!==photo_path)await db.storage.from("ebelu-people").remove([previousPhoto]);
+   let memberCode:string|null=null;if(is_active){try{memberCode=await issueMemberCode(personId,category);}catch(error){return json({error:"Person wurde gespeichert, aber der Mitgliederzugang konnte nicht erstellt werden: "+(error instanceof Error?error.message:"Fehler")},500);}}
+   else{const {data:account}=await db.from("ebelu_member_accounts").select("id").eq("person_id",personId).maybeSingle();if(account){await db.from("ebelu_member_accounts").update({is_active:false}).eq("id",account.id);await db.from("ebelu_member_sessions").delete().eq("account_id",account.id);}}
    await db.from("ebelu_audit_log").insert({actor:null,action:id?"person_updated":"person_created",target_id:personId});
-   return json({success:true,person:result.data});
+   return json({success:true,person:result.data,member_code:memberCode});
   }
   if(action==="admin-person-delete"){
    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
@@ -375,6 +521,17 @@ Deno.serve(async(req)=>{
    const {data,error}=await db.from("ebelu_voucher_requests").select("id,name,email,reason,status,created_at").order("created_at",{ascending:false}).limit(100);
    if(error)return json({error:"Gutscheinanfragen konnten nicht geladen werden."},500);
    return json({requests:data});
+  }
+  if(action==="admin-voucher-request-delete"){
+   const id=String(body.id||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Anfrage-ID."},400);
+   const {data:request,error:readError}=await db.from("ebelu_voucher_requests").select("id").eq("id",id).maybeSingle();
+   if(readError)return json({error:"Gutscheinanfrage konnte nicht geprüft werden."},500);
+   if(!request)return json({error:"Gutscheinanfrage nicht gefunden."},404);
+   const {data:deleted,error}=await db.from("ebelu_voucher_requests").delete().eq("id",id).select("id").maybeSingle();
+   if(error||!deleted)return json({error:"Gutscheinanfrage konnte nicht gelöscht werden."},500);
+   await db.from("ebelu_audit_log").insert({actor:null,action:"voucher_request_deleted",target_id:id});
+   return json({success:true,deleted:true,id});
   }
   if(action==="admin-voucher-request-process"){
    const id=String(body.id||""),decision=String(body.decision||"");
