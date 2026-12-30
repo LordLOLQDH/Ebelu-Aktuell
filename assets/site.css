@@ -645,3 +645,27 @@ body.ebelu-ai-open{overflow:auto}
 
 /* Do not lock the complete page while the AI chat is open */
 body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!important;width:auto!important;overflow:auto!important}
+
+
+/* Public help and documentation */
+.public-docs-hero{padding:76px 0 62px;background:linear-gradient(120deg,#f1f7fc,#fff 58%,#edf5fb)}
+.public-docs-hero h1{font-size:clamp(38px,5.5vw,64px);letter-spacing:-.065em;line-height:1.03;max-width:760px;margin:14px 0}
+.public-docs-lead{max-width:760px;color:#5e7083;font-size:18px;line-height:1.7}
+.public-docs-jumps{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.public-docs-jumps a{display:inline-flex;padding:10px 15px;border:1px solid #dce8f2;border-radius:999px;background:#fff;color:#1769b2;font-size:13px;font-weight:750}
+.public-docs-section{padding-top:58px;padding-bottom:66px;scroll-margin-top:30px}
+.public-docs-section .section-head{margin-bottom:25px}
+.public-docs-tint{background:#f5f9fc}
+.docs-card ol{padding-left:20px;color:#5e7083;line-height:1.7;font-size:14px}
+.docs-card li{padding-left:3px;margin:3px 0}
+.docs-faq{display:grid;gap:10px;max-width:900px}
+.docs-faq details{border:1px solid #dce8f2;border-radius:14px;background:#fff;padding:17px 19px}
+.docs-faq summary{cursor:pointer;font-weight:750;color:#18354d}
+.docs-faq details p{color:#5e7083;line-height:1.7;margin:12px 0 0}
+.docs-faq details a{display:inline-block;margin-top:8px;color:#1769b2;font-weight:750}
+.public-docs-ai{display:flex;justify-content:space-between;align-items:center;gap:25px;margin-top:28px;padding:25px 28px;border-radius:18px;background:#0d3557;color:#fff}
+.public-docs-ai h2{font-size:25px;margin:5px 0}
+.public-docs-ai p{max-width:650px;color:#c7d9e8;line-height:1.65;margin:0}
+.public-docs-ai .eyebrow{color:#a9d5f2}
+.public-docs-ai-hint{flex:0 0 auto;color:#d7e9f7;font-size:13px;font-weight:700}
+@media(max-width:620px){.public-docs-hero{padding:55px 0 44px}.public-docs-ai{align-items:flex-start;flex-direction:column;padding:22px}.public-docs-jumps a{font-size:12px}}
