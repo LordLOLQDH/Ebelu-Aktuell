@@ -578,6 +578,15 @@ Deno.serve(async(req)=>{
    if(private_email&&(!/^\S+@\S+\.\S+$/.test(private_email)||private_email.length>254))return json({error:"Die private E-Mail-Adresse ist ungültig."},400);
    if(private_phone.length>40)return json({error:"Die Telefonnummer ist zu lang."},400);
    if(id&&!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
+   if(id&&auth.account.role!=="SUPERADMIN"){
+    const {data:currentPerson,error:currentError}=await db.from("ebelu_people").select("category").eq("id",id).maybeSingle();
+    if(currentError||!currentPerson)return json({error:"Person konnte nicht geprüft werden."},404);
+    if(currentPerson.category!==category){
+     const {data:linked,error:linkedError}=await db.from("ebelu_user_accounts").select("id").eq("person_id",id).maybeSingle();
+     if(linkedError)return json({error:"Verknüpftes Konto konnte nicht geprüft werden."},500);
+     if(linked)return json({error:"Die Bereichszuordnung einer Person mit Benutzerkonto darf nur der Superadmin ändern."},403);
+    }
+   }
    const personId=id||crypto.randomUUID();
    const {data:old}=id?await db.from("ebelu_people").select("photo_path").eq("id",id).maybeSingle():{data:null};
    const previousPhoto=old?.photo_path||null;let photo_path=previousPhoto;
@@ -598,8 +607,6 @@ Deno.serve(async(req)=>{
    if(!is_active){
     const {data:legacyAccount}=await db.from("ebelu_member_accounts").select("id").eq("person_id",personId).maybeSingle();
     if(legacyAccount){await db.from("ebelu_member_accounts").update({is_active:false}).eq("id",legacyAccount.id);await db.from("ebelu_member_sessions").delete().eq("account_id",legacyAccount.id);}
-    const {data:userAccount}=await db.from("ebelu_user_accounts").select("id").eq("person_id",personId).maybeSingle();
-    if(userAccount){await db.from("ebelu_user_accounts").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",userAccount.id);await db.from("ebelu_user_sessions").delete().eq("user_id",userAccount.id);}
    }
    await db.from("ebelu_audit_log").insert({actor:null,action:id?"person_updated":"person_created",target_id:personId});
    return json({success:true,person:result.data,member_code:memberCode});
@@ -608,6 +615,9 @@ Deno.serve(async(req)=>{
    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
    const {data:person,error:readError}=await db.from("ebelu_people").select("photo_path").eq("id",id).maybeSingle();
    if(readError||!person)return json({error:"Person nicht gefunden."},404);
+   const {data:linkedAccount,error:linkedError}=await db.from("ebelu_user_accounts").select("id").eq("person_id",id).maybeSingle();
+   if(linkedError)return json({error:"Verknüpftes Konto konnte nicht geprüft werden."},500);
+   if(linkedAccount)return json({error:"Diese Person ist mit einem Benutzerkonto verknüpft. Das Konto muss zuerst vom Superadmin getrennt werden."},409);
    if(person.photo_path)await db.storage.from("ebelu-people").remove([person.photo_path]);
    const {error}=await db.from("ebelu_people").delete().eq("id",id);
    if(error)return json({error:"Person konnte nicht gelöscht werden."},500);
