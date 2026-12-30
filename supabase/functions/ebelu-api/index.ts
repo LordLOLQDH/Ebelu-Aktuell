@@ -235,7 +235,7 @@ Deno.serve(async(req)=>{
     if(!active)await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,"account_updated",req,true,{target_user_id:id,role,is_active:active});return json({success:true});
    }
    if(action==="superadmin-password-reset"){
-    const id=String(body.id||""),password=String(body.password||"");if(!/^[0-9a-f-]{36}$/i.test(id)||password.length<12||password.length>128)return json({error:"Konto oder neues Passwort prüfen."},400);
+    const id=String(body.id||""),password=String(body.password||"");if(!/^[0-9a-f-]{36}$/i.test(id)||password.length<12||password.length>128)return json({error:"Konto oder neues Passwort prüfen."},400);if(id===auth.account.id)return json({error:"Nutze für dein eigenes Konto die Zugangsdaten-Einstellungen."},409);
     const salt=code(),hash=await memberPasswordHash(password,salt);const {error}=await db.from("ebelu_user_accounts").update({password_salt:salt,password_hash:hash,must_change_credentials:true,updated_at:new Date().toISOString()}).eq("id",id);if(error)return json({error:"Passwort konnte nicht zurückgesetzt werden."},500);
     await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,"password_reset",req,true,{target_user_id:id});return json({success:true});
    }
@@ -250,6 +250,10 @@ Deno.serve(async(req)=>{
    }
    if(action==="superadmin-user-sessions"){
     const {data,error}=await db.from("ebelu_user_sessions").select("id,user_id,ip_hash,user_agent,created_at,last_seen_at,expires_at").is("revoked_at",null).order("created_at",{ascending:false}).limit(250);if(error)return json({error:"Sitzungen konnten nicht geladen werden."},500);return json({sessions:data||[]});
+   }
+   if(action==="superadmin-known-ips"){
+    const id=String(body.user_id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültiges Konto."},400);
+    const {data,error}=await db.from("ebelu_user_known_ips").select("id,ip_hash,first_seen_at,last_seen_at").eq("user_id",id).order("last_seen_at",{ascending:false});if(error)return json({error:"IP-Verlauf konnte nicht geladen werden."},500);return json({ips:data||[]});
    }
    if(action==="superadmin-session-revoke"){
     const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Sitzung."},400);const {error}=await db.from("ebelu_user_sessions").delete().eq("id",id);if(error)return json({error:"Sitzung konnte nicht beendet werden."},500);
