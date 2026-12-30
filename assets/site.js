@@ -117,9 +117,9 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
   const actions=node("div","admin-row-actions"),edit=node("button","secondary","Bearbeiten");edit.type="button";edit.addEventListener("click",()=>editPerson(p));
   const del=node("button","secondary danger","Löschen");del.type="button";del.addEventListener("click",async()=>{if(!confirm(p.name+" wirklich löschen?"))return;del.disabled=true;const z=await adminCall("admin-person-delete",{id:p.id});if(z.error)alert(z.error);await loadAdmin()});
   const account=p.user_account||null;
-  if(["editor","teacher"].includes(p.category)){
+  if(["editor","teacher"].includes(p.category)&&adminUser?.role==="SUPERADMIN"){
    main.append(node("span","admin-row-meta",account?(account.is_active?"Benutzerkonto aktiv · "+account.username+" · "+account.role:"Benutzerkonto gesperrt · "+account.username):p.account_exists?"Bereits ein anderes Systemkonto verknüpft":"Noch kein persönliches Benutzerkonto"));
-   if(!account&&!p.account_exists&&adminUser?.role==="SUPERADMIN"){
+   if(!account&&!p.account_exists){
     const create=node("button","secondary","Konto erstellen");create.type="button";
     create.addEventListener("click",async()=>{
      if(!confirm("Ein persönliches "+(p.category==="teacher"?"Lehrkräfte-":"Team-")+"Konto für "+p.name+" erstellen?"))return;
@@ -139,7 +139,7 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
     });
     actions.append(create);
    }
-  }else main.append(node("span","admin-row-meta","Persönlicher Zugang wird über den Mitgliederbereich verwaltet."));
+  }else if(!["editor","teacher"].includes(p.category))main.append(node("span","admin-row-meta","Persönlicher Zugang wird über den Mitgliederbereich verwaltet."));
   actions.append(edit,del);card.append(main,actions);$("person-list").append(card);
  });
  const memberHost=$("member-access-list");
