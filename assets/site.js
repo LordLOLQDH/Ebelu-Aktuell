@@ -31,8 +31,8 @@ async function loadPublicPeople(){
 loadPublicPeople();
 let adminSession=localStorage.getItem("ebelu_admin_session")||"";
 const ADMIN_PUSH_PUBLIC_KEY="BJfyFJrEQq5Pg91t6DQ5jOOFF-Kj34c55imCwzV5eLFZv7exG4zk1M2MhMfx-H6cBjt1D9Ae3n3FRO587Qbs7N4";
-let adminClientId=localStorage.getItem("ebelu_admin_client_id")||"";
-if(!adminClientId){adminClientId=crypto.randomUUID();localStorage.setItem("ebelu_admin_client_id",adminClientId)}
+let adminClientId="";
+if($("admin-push-box")){adminClientId=localStorage.getItem("ebelu_admin_client_id")||"";if(!adminClientId){adminClientId=crypto.randomUUID();localStorage.setItem("ebelu_admin_client_id",adminClientId)}}
 function pushKeyBytes(value){const pad="=".repeat((4-value.length%4)%4);const raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 function selectedPushCategories(){return [...document.querySelectorAll("[data-push-category]:checked")].map(x=>x.dataset.pushCategory)}
 function setPushStatus(message){const el=$("admin-push-status");if(el)el.textContent=message}
