@@ -482,7 +482,7 @@ Deno.serve(async(req)=>{
    const {data:accounts,error:accountError}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active").in("role",["MITGLIED","LEHRER"]).not("person_id","is",null);
    if(accountError)return json({error:"Mitgliederkonten konnten nicht geladen werden."},500);
    const accountMap=new Map((accounts||[]).map((a:Record<string,unknown>)=>[String(a.person_id),a]));
-   return json({people:(data||[]).map((p:Record<string,unknown>)=>({...p,user_account:accountMap.get(String(p.id))||null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}))});
+   return json({people:(data||[]).map((p:Record<string,unknown>)=>{const linked=accountMap.get(String(p.id))||null,expectedRole=p.category==="teacher"?"LEHRER":"MITGLIED";return {...p,account_exists:!!linked,user_account:linked&&linked.role===expectedRole?linked:null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}})});
   }
   if(action==="admin-person-account-create"){
    const personId=String(body.person_id||"");
