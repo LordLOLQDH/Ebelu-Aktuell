@@ -509,8 +509,8 @@ Deno.serve(async(req)=>{
    const {data:person,error:personError}=await db.from("ebelu_people").select("id,name,category,is_active").eq("id",personId).maybeSingle();
    if(personError||!person)return json({error:"Person nicht gefunden."},404);
    if(!person.is_active)return json({error:"Für inaktive Personen kann kein Konto erstellt werden."},409);
-   if(!["editor","teacher"].includes(person.category))return json({error:"Konten können hier nur für Teammitglieder und Lehrkräfte erstellt werden."},400);
-   const role=person.category==="teacher"?"LEHRER":person.category==="editor"?"ADMIN":"";
+   if(!["editor","teacher","member"].includes(person.category))return json({error:"Für diese Person kann hier kein Konto erstellt werden."},400);
+   const role=person.category==="teacher"?"LEHRER":person.category==="editor"?"ADMIN":person.category==="member"?"MITGLIED":"";
    if(!role)return json({error:"Für diese Person ist keine passende Rolle definiert."},400);
    const {data:existing,error:existingError}=await db.from("ebelu_user_accounts").select("id,username,role,is_active").eq("person_id",personId).maybeSingle();
    if(existingError)return json({error:"Vorhandenes Konto konnte nicht geprüft werden."},500);
@@ -594,8 +594,13 @@ Deno.serve(async(req)=>{
    const result=id?await db.from("ebelu_people").update(payload).eq("id",id).select("*").single():await db.from("ebelu_people").insert({...payload,id:personId}).select("*").single();
    if(result.error){if(photo_path&&photo_path!==previousPhoto)await db.storage.from("ebelu-people").remove([photo_path]);return json({error:"Person konnte nicht gespeichert werden."},500);}
    if(previousPhoto&&previousPhoto!==photo_path)await db.storage.from("ebelu-people").remove([previousPhoto]);
-   let memberCode:string|null=null;if(is_active){try{memberCode=await issueMemberCode(personId,category);}catch(error){return json({error:"Person wurde gespeichert, aber der Mitgliederzugang konnte nicht erstellt werden: "+(error instanceof Error?error.message:"Fehler")},500);}}
-   else{const {data:account}=await db.from("ebelu_member_accounts").select("id").eq("person_id",personId).maybeSingle();if(account){await db.from("ebelu_member_accounts").update({is_active:false}).eq("id",account.id);await db.from("ebelu_member_sessions").delete().eq("account_id",account.id);}}
+   const memberCode:string|null=null;
+   if(!is_active){
+    const {data:legacyAccount}=await db.from("ebelu_member_accounts").select("id").eq("person_id",personId).maybeSingle();
+    if(legacyAccount){await db.from("ebelu_member_accounts").update({is_active:false}).eq("id",legacyAccount.id);await db.from("ebelu_member_sessions").delete().eq("account_id",legacyAccount.id);}
+    const {data:userAccount}=await db.from("ebelu_user_accounts").select("id").eq("person_id",personId).maybeSingle();
+    if(userAccount){await db.from("ebelu_user_accounts").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",userAccount.id);await db.from("ebelu_user_sessions").delete().eq("user_id",userAccount.id);}
+   }
    await db.from("ebelu_audit_log").insert({actor:null,action:id?"person_updated":"person_created",target_id:personId});
    return json({success:true,person:result.data,member_code:memberCode});
   }
