@@ -183,20 +183,24 @@ $("person-form")?.addEventListener("submit",async e=>{e.preventDefault();const b
 $("person-reset")?.addEventListener("click",resetPersonForm);
 $("person-photo-remove")?.addEventListener("click",()=>{$("person-remove-photo").value="true";$("person-photo").value="";$("person-photo-current").textContent="Das vorhandene Foto wird beim Speichern entfernt."});
 $("person-search")?.addEventListener("input",renderAdminLists);$("member-access-search")?.addEventListener("input",renderAdminLists);
+function renderOwnMessages(messages){const host=$("own-user-message-list");if(!host)return;host.replaceChildren();if(!messages.length){host.append(node("p","admin-row-meta","Du hast aktuell keine persönlichen Mitteilungen."));return}messages.forEach(m=>{const card=node("article","admin-card"),head=node("div","admin-card-head"),title=node("strong","",m.title),badge=node("span","admin-status "+(m.message_type==="WARNING"?"is-used":m.message_type==="IMPORTANT"?"is-active":""),m.message_type==="WARNING"?"Warnung":m.message_type==="IMPORTANT"?"Wichtig":"Hinweis"),body=node("p","admin-card-copy",m.message),meta=node("p","admin-row-meta",new Date(m.created_at).toLocaleString("de-DE"));head.append(title,badge);card.append(head,body,meta);if(!m.is_read){const button=node("button","secondary","Als gelesen markieren");button.type="button";button.addEventListener("click",async()=>{button.disabled=true;const z=await adminCall("user-message-read",{id:m.id});if(z.error){button.disabled=false;return}const refreshed=await adminCall("user-data");renderOwnMessages(refreshed.messages||[])});card.append(button)}host.append(card)})}
+$("admin-account-settings-form")?.addEventListener("submit",async e=>{e.preventDefault();const password=$("admin-settings-password").value,confirmPassword=$("admin-settings-confirm").value,feedback=$("admin-settings-feedback"),button=e.submitter;if(password!==confirmPassword){feedback.textContent="Die Passwörter stimmen nicht überein.";return}button.disabled=true;try{const z=await adminCall("user-change-credentials",{username:$("admin-settings-username").value.trim(),password});if(z.error)throw new Error(z.error);adminUser={...adminUser,...z};$("admin-settings-password").value="";$("admin-settings-confirm").value="";feedback.textContent="Deine Zugangsdaten wurden geändert."}catch(err){feedback.textContent=err.message||"Änderung fehlgeschlagen."}finally{button.disabled=false}});
 async function loadAdmin(){
- const [r,vr,mr,pr,ar]=await Promise.all([
+ const [r,vr,mr,pr,ar,self]=await Promise.all([
   adminCall("admin-list").catch(error=>({error:error.message||"Ausgaben konnten nicht geladen werden."})),
   adminCall("admin-voucher-requests").catch(error=>({error:error.message||"Gutscheinanfragen konnten nicht geladen werden."})),
   adminCall("admin-messages").catch(error=>({error:error.message||"Nachrichten konnten nicht geladen werden."})),
   adminCall("admin-people-list").catch(error=>({error:error.message||"Personen konnten nicht geladen werden."})),
-  adminCall("admin-team-applications").catch(error=>({error:error.message||"Bewerbungen konnten nicht geladen werden."}))
+  adminCall("admin-team-applications").catch(error=>({error:error.message||"Bewerbungen konnten nicht geladen werden."})),
+  adminCall("user-data").catch(error=>({error:error.message||"Kontodaten konnten nicht geladen werden."}))
  ]);
  if(r.error&&/Anmeldung erforderlich|session|401/i.test(r.error)){adminSession="";adminUser=null;localStorage.removeItem("ebelu_user_session");$("login-box").classList.remove("hidden");$("dashboard").classList.add("hidden");$("login-feedback").textContent=r.error;return}
  $("login-box").classList.add("hidden");$("dashboard").classList.remove("hidden");$("credential-change").classList.add("hidden");
+ if(self.user)adminUser=self.user;$("admin-settings-username").value=adminUser?.username||"";renderOwnMessages(self.messages||[]);
  adminData={issues:r.issues||[],vouchers:r.vouchers||[],universalCodes:r.universalCodes||[],requests:vr.requests||[],messages:mr.messages||[],people:pr.people||[],applications:ar.applications||[]};
  if($("person-feedback"))$("person-feedback").textContent=pr.error||"";
  renderAdminLists();applyRoleUi();if(adminUser?.role==="SUPERADMIN")await loadSuperadminTools();
- const problems=[r.error,vr.error,mr.error,pr.error,ar.error].filter(Boolean);
+ const problems=[r.error,vr.error,mr.error,pr.error,ar.error,self.error].filter(Boolean);
  $("admin-last-updated").textContent=(problems.length?"Teilweise geladen · ":"") +"Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
  if(adminUser?.role!=="LEHRER")initAdminPush();
  if(problems.length&&$("person-feedback")&&!pr.error)$("person-feedback").textContent="Einige andere Verwaltungsbereiche konnten nicht geladen werden: "+problems.join(" ");
