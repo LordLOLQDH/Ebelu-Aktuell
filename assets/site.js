@@ -93,7 +93,7 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
  (adminData.people||[]).filter(p=>(p.name+" "+p.role_title+" "+p.category).toLowerCase().includes(personQuery)).forEach(p=>{
   const card=node("article","admin-row person-admin-row"),main=node("div","admin-row-main");
   if(p.photo_path){const img=node("img","admin-person-thumb");img.src="https://eopvkwhcgznvubesaszv.supabase.co/storage/v1/object/public/ebelu-people/"+p.photo_path.split("/").map(encodeURIComponent).join("/");img.alt="Foto "+p.name;main.append(img)}
-  main.append(node("strong","",p.name),node("span","admin-row-meta",({editor:"Redaktion",teacher:"Lehrkraft",member:"Mitglied"}[p.category]||p.category)+" · "+(p.role_title||"Ohne Rollenangabe")),node("span","admin-row-meta",p.description||"Keine Beschreibung"));
+  main.append(node("strong","",p.name),node("span","admin-row-meta",({editor:"Redaktion",teacher:"Lehrkraft",member:"Mitglied",admin:"Admin"}[p.category]||p.category)+" · "+(p.role_title||"Ohne Rollenangabe")),node("span","admin-row-meta",p.description||"Keine Beschreibung"));
   if(p.private_email||p.private_phone)main.append(node("span","admin-private-contact","Intern · "+[p.private_email,p.private_phone].filter(Boolean).join(" · ")));
   const actions=node("div","admin-row-actions"),edit=node("button","secondary","Bearbeiten");edit.type="button";edit.addEventListener("click",()=>editPerson(p));
   const del=node("button","secondary danger","Löschen");del.type="button";del.addEventListener("click",async()=>{if(!confirm(p.name+" wirklich löschen?"))return;del.disabled=true;const z=await adminCall("admin-person-delete",{id:p.id});if(z.error)alert(z.error);await loadAdmin()});
