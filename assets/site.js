@@ -29,9 +29,9 @@ async function loadPublicPeople(){
  }
 }
 loadPublicPeople();
-let adminSession=localStorage.getItem("ebelu_admin_session")||"";async function adminCall(action,body={},form){const headers={apikey:KEY,Authorization:"Bearer "+KEY,"x-ebelu-admin-session":adminSession};const options=form?(form.set("action",action),{method:"POST",headers,body:form}):{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify({action,...body})};const response=await fetch(API,{...options,cache:"no-store",signal:AbortSignal.timeout(20000)});const data=await response.json();if(!response.ok&&!data.error)data.error="Serverfehler "+response.status;return data}$("login-form")?.addEventListener("submit",async e=>{e.preventDefault();$("login-feedback").textContent="Prüfe Anmeldung …";const p=$("admin-password").value;try{const r=await call("admin-login",{password:p});if(!r.success){$("login-feedback").textContent=r.error||"Anmeldung fehlgeschlagen.";return}adminSession=r.token;localStorage.setItem("ebelu_admin_session",adminSession);$("admin-password").value="";await loadAdmin()}catch{$("login-feedback").textContent="Verbindung fehlgeschlagen."}});let adminData={issues:[],vouchers:[],requests:[],messages:[],people:[],applications:[]};
+let adminSession=localStorage.getItem("ebelu_admin_session")||"";async function adminCall(action,body={},form){const headers={apikey:KEY,Authorization:"Bearer "+KEY,"x-ebelu-admin-session":adminSession};const options=form?(form.set("action",action),{method:"POST",headers,body:form}):{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify({action,...body})};const response=await fetch(API,{...options,cache:"no-store",signal:AbortSignal.timeout(20000)});const data=await response.json();if(!response.ok&&!data.error)data.error="Serverfehler "+response.status;return data}$("login-form")?.addEventListener("submit",async e=>{e.preventDefault();$("login-feedback").textContent="Prüfe Anmeldung …";const p=$("admin-password").value;try{const r=await call("admin-login",{password:p});if(!r.success){$("login-feedback").textContent=r.error||"Anmeldung fehlgeschlagen.";return}adminSession=r.token;localStorage.setItem("ebelu_admin_session",adminSession);$("admin-password").value="";await loadAdmin()}catch{$("login-feedback").textContent="Verbindung fehlgeschlagen."}});let adminData={issues:[],vouchers:[],universalCodes:[],requests:[],messages:[],people:[],applications:[]};
 function node(tag,className,text){const x=document.createElement(tag);if(className)x.className=className;if(text!==undefined)x.textContent=text;return x}
-function renderAdminLists(){const personQuery=($("person-search")?.value||"").toLowerCase();$("person-list")?.replaceChildren();
+function renderAdminLists(){const universalHost=$("universal-code-list");if(universalHost){universalHost.replaceChildren();(adminData.universalCodes||[]).forEach(code=>{const row=node("article","admin-row"),main=node("div","admin-row-main"),name=node("strong","",code.label||"Universalcode"),value=node("code","universal-access-code",code.code),meta=node("span","admin-row-meta",(code.is_active?"Aktiv":"Gesperrt")+" · "+new Date(code.created_at).toLocaleDateString("de-DE"));main.append(name,value,meta);const actions=node("div","admin-row-actions"),copy=node("button","secondary","Code kopieren");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code.code);copy.textContent="Kopiert"}catch{copy.textContent="Code markieren"}});actions.append(copy);row.append(main,actions);universalHost.append(row)});if(!(adminData.universalCodes||[]).length)universalHost.append(node("p","admin-row-meta","Noch keine Universalcodes vorhanden."))}const personQuery=($("person-search")?.value||"").toLowerCase();$("person-list")?.replaceChildren();
  (adminData.people||[]).filter(p=>(p.name+" "+p.role_title+" "+p.category).toLowerCase().includes(personQuery)).forEach(p=>{
   const card=node("article","admin-row person-admin-row"),main=node("div","admin-row-main");
   if(p.photo_path){const img=node("img","admin-person-thumb");img.src="https://eopvkwhcgznvubesaszv.supabase.co/storage/v1/object/public/ebelu-people/"+p.photo_path.split("/").map(encodeURIComponent).join("/");img.alt="Foto "+p.name;main.append(img)}
@@ -99,7 +99,7 @@ async function loadAdmin(){
  ]);
  if(r.error&&/Anmeldung erforderlich|session|401/i.test(r.error)){adminSession="";localStorage.removeItem("ebelu_admin_session");$("login-box").classList.remove("hidden");$("dashboard").classList.add("hidden");$("login-feedback").textContent=r.error;return}
  $("login-box").classList.add("hidden");$("dashboard").classList.remove("hidden");
- adminData={issues:r.issues||[],vouchers:r.vouchers||[],requests:vr.requests||[],messages:mr.messages||[],people:pr.people||[],applications:ar.applications||[]};
+ adminData={issues:r.issues||[],vouchers:r.vouchers||[],universalCodes:r.universalCodes||[],requests:vr.requests||[],messages:mr.messages||[],people:pr.people||[],applications:ar.applications||[]};
  if($("person-feedback"))$("person-feedback").textContent=pr.error||"";
  renderAdminLists();
  const problems=[r.error,vr.error,mr.error,pr.error,ar.error].filter(Boolean);
@@ -140,7 +140,7 @@ async function renderPdfFirstPage(url,container){
   const pdf=await window.pdfjsLib.getDocument({url}).promise;
   const page=await pdf.getPage(1);
   const base=page.getViewport({scale:1});
-  const scale=Math.min(1.5,Math.max(0.8,(container.clientWidth||240)/base.width));
+  const dpr=Math.min(3,window.devicePixelRatio||1);\n  const scale=Math.min(4,Math.max(1.5,((container.clientWidth||300)*dpr)/base.width));
   const viewport=page.getViewport({scale});
   const canvas=document.createElement("canvas");
   canvas.className="pdf-first-page";
