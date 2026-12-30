@@ -6,6 +6,25 @@ const ORIGIN = "*";
 const cors = {"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-ebelu-admin-session","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store, max-age=0","Pragma":"no-cache"}});
 const db=createClient(SUPABASE_URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
+const PUSH_VAPID_PUBLIC_KEY="BJfyFJrEQq5Pg91t6DQ5jOOFF-Kj34c55imCwzV5eLFZv7exG4zk1M2MhMfx-H6cBjt1D9Ae3n3FRO587Qbs7N4";
+const PUSH_CATEGORIES=["applications","messages","voucher_requests","logins","security","issues","voucher_activity"];
+async function sendAdminPush(category:string,title:string,message:string,url="./admin.html",excludeClientId="",onlyClientId=""){
+ try{
+  const {data:rows,error}=await db.from("ebelu_push_subscriptions").select("id,subscription,client_id,categories");
+  if(error)throw error;
+  const targets=(rows||[]).filter((row:Record<string,unknown>)=>Array.isArray(row.categories)&&(row.categories as string[]).includes(category)&&(!excludeClientId||row.client_id!==excludeClientId)&&(!onlyClientId||row.client_id===onlyClientId));
+  if(!targets.length)return;
+  const {data:privateKey,error:keyError}=await db.rpc("ebelu_get_push_private_key");
+  if(keyError||typeof privateKey!=="string"||!privateKey)throw keyError||new Error("VAPID private key missing");
+  const webpush=(await import("npm:web-push@3.6.7")).default;
+  webpush.setVapidDetails("mailto:ebelu-aktuell@gmx.net",PUSH_VAPID_PUBLIC_KEY,privateKey);
+  await Promise.all(targets.map(async(row:Record<string,unknown>)=>{
+   try{await webpush.sendNotification(row.subscription,JSON.stringify({title,body:message,url,tag:"ebelu-"+category}),{TTL:3600});}
+   catch(error){const status=Number((error as Record<string,unknown>)?.statusCode||0);if(status===404||status===410)await db.from("ebelu_push_subscriptions").delete().eq("id",row.id);console.error("Admin push delivery failed",status,String(error).slice(0,180));}
+  }));
+ }catch(error){console.error("Admin push error",category,String(error).slice(0,250));}
+}
+
 async function sha(s:string){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function code(){return [...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();}
 function voucherCode(){const letters="ABCDEFGHJKLMNPQRSTUVWXYZ",digits="0123456789";const bytes=crypto.getRandomValues(new Uint8Array(6));return [...bytes.slice(0,3)].map(x=>letters[x%letters.length]).join("")+"-"+[...bytes.slice(3)].map(x=>digits[x%10]).join("");}
@@ -108,7 +127,7 @@ Deno.serve(async(req)=>{
    const expected=Deno.env.get("EBELU_AKTUELL_PASSWORT")||"";
    if(!expected)return json({error:"Das Admin-Passwort ist auf dem Server nicht eingerichtet. Bitte das vorhandene Secret EBELU_AKTUELL_PASSWORT prüfen."},503);
    if(!safeEqual(String(body.password||""),expected))return json({error:"Das eingegebene Admin-Passwort ist falsch."},401);
-   const token=code()+code();const {error}=await db.from("ebelu_admin_sessions").insert({token_hash:await sha(token),password_hash:await sha(expected),expires_at:new Date(Date.now()+36500*86400000).toISOString()});if(error)return json({error:"Anmeldung konnte nicht gespeichert werden."},500);return json({success:true,token});
+   const token=code()+code();const {error}=await db.from("ebelu_admin_sessions").insert({token_hash:await sha(token),password_hash:await sha(expected),expires_at:new Date(Date.now()+36500*86400000).toISOString()});if(error)return json({error:"Anmeldung konnte nicht gespeichert werden."},500);const clientId=String(body.client_id||"");if(/^[0-9a-f-]{36}$/i.test(clientId))await sendAdminPush("logins","Neuer Admin-Login","Ein Admin hat sich auf einem anderen Gerät angemeldet.","./admin.html",clientId);return json({success:true,token});
   }
   if(action==="ai-chat"){
    if(!await limited("ai-chat",req))return json({error:"Zu viele Nachrichten. Bitte warte kurz und versuche es erneut."},429);
@@ -177,6 +196,7 @@ Deno.serve(async(req)=>{
     const {data:redeemed,error:redeemError}=await db.from("ebelu_vouchers").update({redeemed_at:new Date().toISOString(),redeemed_by:issue.id}).eq("code_hash",await sha(c)).is("redeemed_at",null).is("revoked_at",null).select("id").maybeSingle();
     if(redeemError||!redeemed){await db.from("ebelu_issue_tickets").delete().eq("token_hash",tokenHash);if(redeemError)return json({error:"Gutschein konnte nicht geprüft werden."},503);return json({error:"Gutschein bereits verwendet, gesperrt oder ungültig. Jeder Gutschein kann nur eine Ausgabe einmalig freischalten."},409);}
     await db.from("ebelu_audit_log").insert({actor:null,action:"voucher_redeemed_for_issue",target_id:issue.id});
+    await sendAdminPush("voucher_activity","Gutschein eingelöst","Ein Gutschein hat eine Ausgabe freigeschaltet.","./admin.html");
     return json({title:issue.title,url:FUNCTION_URL+"?ticket="+token,expiresIn:600,access:"voucher"});
    }
    if(!/^[A-F0-9]{24}$/.test(c))return json({error:"Bitte einen gültigen Zugangscode oder Gutschein im Format ABC-123 eingeben."},400);
@@ -192,6 +212,7 @@ Deno.serve(async(req)=>{
    if(String(body.website||"").trim())return json({success:true,message:"Nachricht erhalten."});
    const {error}=await db.from("ebelu_contact_messages").insert({name,email,subject,message});
    if(error)return json({error:"Nachricht konnte nicht gespeichert werden. Bitte später erneut versuchen."},503);
+   await sendAdminPush("messages","Neue Kontaktanfrage","Eine neue Nachricht ist bei Ebelu Aktuell eingegangen.","./admin.html");
    return json({success:true,message:"Danke! Deine Nachricht wurde an die Redaktion übermittelt."},201);
   }
   if(action==="team-application-submit"){
@@ -201,6 +222,7 @@ Deno.serve(async(req)=>{
    if(String(body.website||"").trim())return json({success:true,message:"Bewerbung erhalten."});
    const {error}=await db.from("ebelu_team_applications").insert({name,email,school_class,role,motivation});
    if(error)return json({error:"Bewerbung konnte nicht gespeichert werden. Bitte später erneut versuchen."},503);
+   await sendAdminPush("applications",role==="editor"?"Neue Redakteursbewerbung":"Neue Mitgliedsbewerbung","Eine neue Bewerbung ist eingegangen.","./admin.html");
    return json({success:true,message:"Danke! Deine Bewerbung wurde an die Redaktion übermittelt und wird dort geprüft."},201);
   }
   if(action==="voucher-request-submit"){
@@ -210,6 +232,7 @@ Deno.serve(async(req)=>{
    if(String(body.website||"").trim())return json({success:true,message:"Anfrage erhalten."});
    const {error}=await db.from("ebelu_voucher_requests").insert({name,email,reason});
    if(error)return json({error:"Gutscheinanfrage konnte nicht gespeichert werden."},503);
+   await sendAdminPush("voucher_requests","Neue Gutscheinanfrage","Eine neue Gutscheinanfrage wartet auf Prüfung.","./admin.html");
    return json({success:true,message:"Deine Gutscheinanfrage wurde an die Redaktion gesendet. Du erhältst nach Prüfung eine Rückmeldung."},201);
   }
   if(action==="voucher-redeem"){
@@ -232,6 +255,39 @@ Deno.serve(async(req)=>{
   }
   if(action==="admin-logout"){const token=req.headers.get("x-ebelu-admin-session")||"";if(token)await db.from("ebelu_admin_sessions").delete().eq("token_hash",await sha(token));return json({success:true});}
   if(!await isAdmin(req))return json({error:"Admin-Anmeldung erforderlich."},401);
+  if(action==="admin-push-status"){
+   const clientId=String(body.client_id||"");if(!/^[0-9a-f-]{36}$/i.test(clientId))return json({error:"Ungültige Gerätekennung."},400);
+   const {data,error}=await db.from("ebelu_push_subscriptions").select("categories").eq("client_id",clientId).limit(1).maybeSingle();
+   if(error)return json({error:"Benachrichtigungsstatus konnte nicht geladen werden."},500);
+   return json({enabled:!!data,categories:data?.categories||[]});
+  }
+  if(action==="admin-push-subscribe"){
+   const clientId=String(body.client_id||""),subscription=body.subscription as Record<string,unknown>,categories=Array.isArray(body.categories)?body.categories.filter((x:unknown)=>PUSH_CATEGORIES.includes(String(x))):PUSH_CATEGORIES;
+   const endpoint=String(subscription?.endpoint||""),keys=subscription?.keys as Record<string,unknown>;
+   if(!/^[0-9a-f-]{36}$/i.test(clientId)||!/^https:\/\//.test(endpoint)||!keys||typeof keys.p256dh!=="string"||typeof keys.auth!=="string"||!categories.length)return json({error:"Push-Abonnement ist ungültig."},400);
+   const {error}=await db.from("ebelu_push_subscriptions").upsert({endpoint,subscription,client_id:clientId,categories,user_agent:String(body.user_agent||"").slice(0,300),updated_at:new Date().toISOString()},{onConflict:"endpoint"});
+   if(error)return json({error:"Benachrichtigungen konnten nicht aktiviert werden."},500);
+   return json({success:true,categories});
+  }
+  if(action==="admin-push-preferences"){
+   const clientId=String(body.client_id||""),categories=Array.isArray(body.categories)?body.categories.filter((x:unknown)=>PUSH_CATEGORIES.includes(String(x))):[];
+   if(!/^[0-9a-f-]{36}$/i.test(clientId))return json({error:"Ungültige Gerätekennung."},400);
+   const {error}=await db.from("ebelu_push_subscriptions").update({categories,updated_at:new Date().toISOString()}).eq("client_id",clientId);
+   if(error)return json({error:"Einstellungen konnten nicht gespeichert werden."},500);
+   return json({success:true,categories});
+  }
+  if(action==="admin-push-unsubscribe"){
+   const clientId=String(body.client_id||""),endpoint=String(body.endpoint||"");
+   if(!/^[0-9a-f-]{36}$/i.test(clientId))return json({error:"Ungültige Gerätekennung."},400);
+   let query=db.from("ebelu_push_subscriptions").delete().eq("client_id",clientId);if(endpoint)query=query.eq("endpoint",endpoint);
+   const {error}=await query;if(error)return json({error:"Gerät konnte nicht abgemeldet werden."},500);
+   return json({success:true});
+  }
+  if(action==="admin-push-test"){
+   const clientId=String(body.client_id||"");if(!/^[0-9a-f-]{36}$/i.test(clientId))return json({error:"Ungültige Gerätekennung."},400);
+   await sendAdminPush("security","Testbenachrichtigung","Deine Ebelu-Admin-Benachrichtigungen funktionieren.","./admin.html","",clientId);
+   return json({success:true});
+  }
 
   if(action==="admin-team-applications"){
    const {data,error}=await db.from("ebelu_team_applications").select("id,name,email,school_class,role,motivation,status,created_at,processed_at").order("created_at",{ascending:false}).limit(100);
@@ -371,9 +427,10 @@ Deno.serve(async(req)=>{
   if(action==="admin-issue-delete"){const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Ausgabe."},400);const {data:issue,error:readError}=await db.from("ebelu_issues").select("id,file_path").eq("id",id).maybeSingle();if(readError||!issue)return json({error:"Ausgabe nicht gefunden."},404);const {error:removeError}=await db.storage.from("ebelu-issues").remove([issue.file_path]);if(removeError)return json({error:"PDF konnte nicht gelöscht werden."},500);const {error}=await db.from("ebelu_issues").delete().eq("id",id);if(error)return json({error:"Ausgabe konnte nicht gelöscht werden."},500);await db.from("ebelu_audit_log").insert({actor:null,action:"issue_deleted",target_id:id});return json({success:true});}
   if(action==="admin-publish"){
    const id=String(body.id||""),published=body.published===true;
-   const {data,error}=await db.from("ebelu_issues").update({published}).eq("id",id).select("id,published").maybeSingle();
+   const {data,error}=await db.from("ebelu_issues").update({published}).eq("id",id).select("id,published,title,edition_number").maybeSingle();
    if(error||!data)return json({error:"Status konnte nicht geändert werden."},404);
    await db.from("ebelu_audit_log").insert({actor:null,action:published?"issue_published":"issue_unpublished",target_id:id});
+   if(published)await sendAdminPush("issues","Ausgabe veröffentlicht","Ausgabe "+data.edition_number+" – "+data.title+" ist jetzt online.","./admin.html");
    return json({issue:data});
   }
   if(action==="admin-voucher"){
