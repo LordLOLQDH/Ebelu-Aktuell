@@ -615,3 +615,12 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .ebelu-ai-close{flex:0 0 auto;min-width:42px;min-height:42px;display:grid;place-items:center;cursor:pointer;position:relative;z-index:2}
 .ebelu-ai-form{position:relative;z-index:2}
 @media(max-width:520px){.ebelu-ai-panel{top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));height:auto;max-height:none;min-height:0}.ebelu-ai-messages{overscroll-behavior:contain}}
+
+/* Final iOS chat layout override */
+.ebelu-ai-panel{display:flex!important;flex-direction:column!important;min-height:0!important}
+.ebelu-ai-panel[hidden]{display:none!important}
+.ebelu-ai-head{flex:0 0 auto!important}
+.ebelu-ai-notice{flex:0 0 auto!important}
+.ebelu-ai-messages{display:flex!important;flex:1 1 0!important;height:0!important;min-height:0!important;overflow-y:scroll!important;overflow-x:hidden!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
+.ebelu-ai-form{flex:0 0 auto!important}
+.ebelu-ai-close{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
