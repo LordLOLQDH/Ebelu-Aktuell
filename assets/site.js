@@ -91,7 +91,7 @@ async function adminCall(action,body={},form){const headers={apikey:KEY,Authoriz
 $("credential-change-form")?.addEventListener("submit",async e=>{e.preventDefault();const a=$("new-admin-password").value,b=$("confirm-admin-password").value,f=$("credential-change-feedback");if(a!==b){f.textContent="Die Passwörter stimmen nicht überein.";return}const button=e.submitter;button.disabled=true;f.textContent="Zugangsdaten werden gespeichert …";try{const r=await adminCall("user-change-credentials",{username:$("new-admin-username").value.trim(),password:a});if(r.error)throw new Error(r.error);adminUser={...adminUser,...r};$("new-admin-password").value="";$("confirm-admin-password").value="";$("credential-change").classList.add("hidden");await loadAdmin()}catch(error){f.textContent=error.message||"Änderung fehlgeschlagen."}finally{button.disabled=false}});
 function applyRoleUi(){
  const role=adminUser?.role||"";document.body.dataset.role=role;
- document.querySelectorAll(".superadmin-only").forEach(el=>el.hidden=role!=="SUPERADMIN");
+ document.querySelectorAll(".superadmin-only").forEach(el=>el.hidden=role!=="SUPERADMIN");document.querySelectorAll("[data-admin-tab=member-access],[data-admin-panel=member-access]").forEach(el=>el.hidden=true);
  if(role==="LEHRER"){
   const allowed=["requests","applications","people","messages"];
   document.querySelectorAll("[data-admin-tab]").forEach(el=>el.hidden=!allowed.includes(el.dataset.adminTab));
@@ -100,10 +100,7 @@ function applyRoleUi(){
  }else{
   document.querySelectorAll("[data-admin-tab],[data-admin-panel]").forEach(el=>{if(!el.classList.contains("superadmin-only"))el.hidden=false});
   document.querySelectorAll(".admin-section button,.admin-section form").forEach(el=>{el.disabled=false;if(el.tagName==="FORM")el.hidden=false});
-  if(role!=="SUPERADMIN"){
-   document.querySelectorAll('[data-admin-tab="member-access"],[data-admin-panel="member-access"]').forEach(el=>el.hidden=true);
-   document.querySelectorAll(".admin-row-actions button").forEach(btn=>{if(/Zugangscode|Zugang sperren|Zugang freigeben/.test(btn.textContent))btn.hidden=true});
-  }
+  document.querySelectorAll(".admin-row-actions button").forEach(btn=>{if(/Zugangscode|Zugang sperren|Zugang freigeben/.test(btn.textContent))btn.hidden=true});
  }
 }let adminData={issues:[],vouchers:[],universalCodes:[],requests:[],messages:[],people:[],applications:[]};
 function node(tag,className,text){const x=document.createElement(tag);if(className)x.className=className;if(text!==undefined)x.textContent=text;return x}
@@ -196,12 +193,33 @@ async function loadAdmin(){
  $("login-box").classList.add("hidden");$("dashboard").classList.remove("hidden");$("credential-change").classList.add("hidden");
  adminData={issues:r.issues||[],vouchers:r.vouchers||[],universalCodes:r.universalCodes||[],requests:vr.requests||[],messages:mr.messages||[],people:pr.people||[],applications:ar.applications||[]};
  if($("person-feedback"))$("person-feedback").textContent=pr.error||"";
- renderAdminLists();applyRoleUi();
+ renderAdminLists();applyRoleUi();if(adminUser?.role==="SUPERADMIN")await loadSuperadminTools();
  const problems=[r.error,vr.error,mr.error,pr.error,ar.error].filter(Boolean);
  $("admin-last-updated").textContent=(problems.length?"Teilweise geladen · ":"") +"Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
- initAdminPush();
+ if(adminUser?.role!=="LEHRER")initAdminPush();
  if(problems.length&&$("person-feedback")&&!pr.error)$("person-feedback").textContent="Einige andere Verwaltungsbereiche konnten nicht geladen werden: "+problems.join(" ");
 }
+
+async function loadSuperadminTools(){
+ if(adminUser?.role!=="SUPERADMIN")return;
+ const results=await Promise.all([adminCall("superadmin-users-list"),adminCall("superadmin-security-logs"),adminCall("superadmin-user-sessions")]);
+ const u=results[0],l=results[1],s=results[2],users=u.users||[],host=$("user-account-list");
+ host?.replaceChildren();
+ if(host){if(u.error)host.append(node("p","admin-row-meta",u.error));users.forEach(user=>{
+  const card=node("article","admin-row"),main=node("div","admin-row-main"),actions=node("div","admin-row-actions");
+  main.append(node("strong","",user.username+" · "+user.role),node("span","admin-row-meta",(user.person?.name?user.person.name+" · ":"")+(user.is_active?"Aktiv":"Gesperrt")+(user.must_change_credentials?" · Zugangsdaten müssen geändert werden":"")+(user.last_login_at?" · Letzter Login "+new Date(user.last_login_at).toLocaleString("de-DE"):" · Noch kein Login")));
+  const edit=node("button","secondary","Bearbeiten");edit.type="button";edit.addEventListener("click",async()=>{const username=prompt("Benutzername:",user.username);if(username===null)return;const role=prompt("Rolle (SUPERADMIN, ADMIN, LEHRER, MITGLIED):",user.role);if(role===null)return;const z=await adminCall("superadmin-user-update",{id:user.id,username:username.trim(),role:role.trim().toUpperCase(),is_active:user.is_active,person_id:user.person_id||null});if(z.error)alert(z.error);else await loadSuperadminTools()});
+  const reset=node("button","secondary","Passwort zurücksetzen");reset.type="button";reset.addEventListener("click",async()=>{const password=prompt("Neues Start-Passwort (mindestens 12 Zeichen):");if(password===null)return;if(password.length<12){alert("Mindestens 12 Zeichen erforderlich.");return}if(!confirm("Passwort zurücksetzen und alle Sitzungen beenden?"))return;const z=await adminCall("superadmin-password-reset",{id:user.id,password});if(z.error)alert(z.error);else{alert("Neues Start-Passwort gesetzt. Beim nächsten Login müssen die Zugangsdaten geändert werden.");await loadSuperadminTools()}});
+  const toggle=node("button","secondary",user.is_active?"Sperren":"Freigeben");toggle.type="button";toggle.addEventListener("click",async()=>{const z=await adminCall("superadmin-user-update",{id:user.id,username:user.username,role:user.role,is_active:!user.is_active,person_id:user.person_id||null});if(z.error)alert(z.error);else await loadSuperadminTools()});
+  actions.append(edit,reset,toggle);card.append(main,actions);host.append(card);
+ })}
+ const recipient=$("message-recipient");if(recipient){recipient.replaceChildren();users.filter(x=>x.is_active).forEach(user=>{const o=document.createElement("option");o.value=user.id;o.textContent=user.username+" · "+user.role;recipient.append(o)})}
+ const logs=$("security-log-list");logs?.replaceChildren();if(logs){if(l.error)logs.append(node("p","admin-row-meta",l.error));(l.logs||[]).forEach(item=>{const card=node("article","admin-row"),main=node("div","admin-row-main");main.append(node("strong","",item.event_type+" · "+(item.username_snapshot||"Unbekannt")),node("span","admin-row-meta",(item.success?"Erfolgreich":"Fehlgeschlagen")+" · "+new Date(item.created_at).toLocaleString("de-DE")+" · IP-Fingerabdruck "+String(item.ip_hash||"").slice(0,12)));card.append(main);logs.append(card)})}
+ const sessions=$("user-session-list");sessions?.replaceChildren();if(sessions){if(s.error)sessions.append(node("p","admin-row-meta",s.error));(s.sessions||[]).forEach(item=>{const user=users.find(x=>x.id===item.user_id),card=node("article","admin-row"),main=node("div","admin-row-main");main.append(node("strong","",(user?.username||"Unbekannt")+" · "+(user?.role||"")),node("span","admin-row-meta","Login "+new Date(item.created_at).toLocaleString("de-DE")+" · Letzte Aktivität "+new Date(item.last_seen_at).toLocaleString("de-DE")+" · Ablauf "+new Date(item.expires_at).toLocaleString("de-DE")),node("span","admin-row-meta",item.user_agent||"Gerät unbekannt"));const end=node("button","secondary danger","Sitzung beenden");end.type="button";end.addEventListener("click",async()=>{if(!confirm("Diese Sitzung beenden?"))return;const z=await adminCall("superadmin-session-revoke",{id:item.id});if(z.error)alert(z.error);else await loadSuperadminTools()});card.append(main,end);sessions.append(card)})}
+}
+$("user-create-form")?.addEventListener("submit",async e=>{e.preventDefault();const f=$("user-create-feedback"),button=e.submitter;button.disabled=true;try{const z=await adminCall("superadmin-user-create",{username:$("user-create-username").value.trim(),password:$("user-create-password").value,role:$("user-create-role").value});if(z.error)throw new Error(z.error);$("user-create-form").reset();f.textContent="Konto erstellt. Die Zugangsdaten müssen beim ersten Login geändert werden.";await loadSuperadminTools()}catch(err){f.textContent=err.message||"Konto konnte nicht erstellt werden."}finally{button.disabled=false}});
+$("user-message-form")?.addEventListener("submit",async e=>{e.preventDefault();const f=$("user-message-feedback"),button=e.submitter;button.disabled=true;try{const z=await adminCall("superadmin-send-message",{user_id:$("message-recipient").value,message_type:$("message-type").value,title:$("message-title").value.trim(),message:$("message-body").value.trim()});if(z.error)throw new Error(z.error);$("user-message-form").reset();f.textContent="Mitteilung wurde versendet."}catch(err){f.textContent=err.message||"Mitteilung konnte nicht gesendet werden."}finally{button.disabled=false}});
+$("security-refresh")?.addEventListener("click",loadSuperadminTools);
 document.querySelectorAll("[data-admin-tab]").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===tab));document.querySelectorAll("[data-admin-panel]").forEach(x=>x.classList.toggle("active",x.dataset.adminPanel===tab.dataset.adminTab))}));
 $("refresh-admin")?.addEventListener("click",()=>loadAdmin());
  $("sync-school-docs")?.addEventListener("click",async()=>{
