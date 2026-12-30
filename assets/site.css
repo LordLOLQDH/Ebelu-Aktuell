@@ -784,3 +784,67 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
  .admin-page .admin-row{padding:12px}
  .admin-page .admin-row-actions button{flex:1 1 auto}
 }
+
+
+/* ===== Member portal finishing pass ===== */
+.member-page{background:#f5f8fb;color:#18364e}
+.member-page main{min-height:65vh}
+.member-page .editorial-hero{padding:58px 0 44px;background:linear-gradient(125deg,#f1f7fc 0%,#fff 72%);border-bottom:1px solid #e6edf3}
+.member-page .editorial-hero .wrap{max-width:1080px}
+.member-page .editorial-hero h1{max-width:760px;font-size:clamp(34px,5vw,52px);letter-spacing:-.055em;line-height:1.03;margin:12px 0}
+.member-page .editorial-intro{max-width:720px;font-size:16px;line-height:1.7;color:#64798c}
+.member-page main>.section:not(.editorial-hero){padding-top:28px;padding-bottom:58px}
+.member-page #login-panel,.member-page #credential-panel{max-width:600px;margin:0 auto 26px;padding:clamp(22px,3.5vw,32px);border:1px solid #e0e9f1;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(20,54,82,.05)}
+.member-page #login-panel h2,.member-page #credential-panel h2{font-size:25px;letter-spacing:-.035em;margin:5px 0 8px}
+.member-page #login-panel form{margin-top:18px}
+.member-page .field{margin:0 0 15px}
+.member-page .field label{display:block;margin-bottom:7px;font-size:12px;font-weight:700;color:#3f5c73}
+.member-page .field input{width:100%}
+.member-page .primary,.member-page .secondary{border-radius:10px;font-weight:700}
+.member-page #login-panel .primary{width:100%;min-height:46px;margin-top:5px}
+.member-page .member-dashboard-shell{max-width:1060px;margin:0 auto;border:1px solid #e0e9f1;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(20,54,82,.05)}
+.member-page .member-dashboard-shell>.admin-panel-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:26px 30px;background:linear-gradient(115deg,#f0f7fc,#fff 75%);border-bottom:1px solid #e6edf3}
+.member-page .member-dashboard-shell>.admin-panel-head h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.04em;margin:5px 0}
+.member-page .member-dashboard-shell>.admin-panel-head p{margin:0;color:#6b8092}
+.member-page .member-dashboard-shell>.member-panel{margin:18px 22px;padding:22px 24px;border:1px solid #e4ebf1;border-radius:15px;background:#fff;box-shadow:none}
+.member-page .member-dashboard-shell>.member-panel h2{font-size:20px;letter-spacing:-.025em;margin:5px 0 12px}
+.member-page .member-dashboard-shell>.member-panel>.eyebrow{font-size:10px;letter-spacing:.13em;color:#2875a9}
+.member-page .member-dashboard-shell>.member-panel .admin-form-grid{margin:14px 0 0}
+.member-page .member-dashboard-shell .admin-list{display:grid;gap:10px}
+.member-page .member-dashboard-shell .admin-row{padding:14px 16px;border:1px solid #e4ebf1;border-radius:12px;background:#fbfdff}
+.member-page .member-dashboard-shell .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.member-page .member-dashboard-shell .card{min-width:0;border:1px solid #e4ebf1;border-radius:14px;box-shadow:none;overflow:hidden}
+.member-page .member-dashboard-shell .card img{width:100%;height:auto;object-fit:cover}
+.member-page .member-dashboard-shell .admin-form-actions{display:flex;gap:10px;flex-wrap:wrap}
+.member-page .member-dashboard-shell .admin-form-actions button{min-width:140px}
+.admin-page .admin-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.admin-page .admin-back{flex:0 0 auto}
+.admin-page .admin-section{scroll-margin-top:18px}
+.admin-page .admin-section[hidden],.admin-page .admin-tab[hidden]{display:none!important}
+.admin-page .admin-tabs{scroll-snap-type:x proximity}
+.admin-page .admin-tab{scroll-snap-align:start}
+.admin-page .admin-section .admin-panel-head h2{line-height:1.2}
+.admin-page .admin-section .admin-panel-head p{overflow-wrap:anywhere}
+.admin-page .admin-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.admin-page .admin-form-grid .field-wide{grid-column:1/-1}
+.admin-page .admin-row strong{overflow-wrap:anywhere}
+.admin-page .admin-row-actions button{max-width:100%}
+.admin-page .admin-push-box{max-width:min(620px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto}
+@media(max-width:760px){
+ .member-page .editorial-hero{padding:38px 0 30px}
+ .member-page .editorial-intro{font-size:14px}
+ .member-page main>.section:not(.editorial-hero){padding-top:18px}
+ .member-page .member-dashboard-shell>.admin-panel-head{padding:20px;align-items:flex-start}
+ .member-page .member-dashboard-shell>.member-panel{margin:12px;padding:17px}
+ .member-page .member-dashboard-shell .cards{grid-template-columns:1fr}
+ .admin-page .admin-heading{align-items:flex-start}
+}
+@media(max-width:520px){
+ .member-page .member-dashboard-shell>.admin-panel-head{flex-direction:column}
+ .member-page .member-dashboard-shell>.admin-panel-head #member-logout{width:100%}
+ .member-page #login-panel,.member-page #credential-panel{border-radius:15px}
+ .admin-page .admin-form-grid{grid-template-columns:1fr}
+ .admin-page .admin-form-grid .field-wide{grid-column:auto}
+ .admin-page .admin-heading h1{font-size:32px}
+ .admin-page .admin-toolbar button,.admin-page .admin-toolbar a{width:100%;text-align:center}
+}
