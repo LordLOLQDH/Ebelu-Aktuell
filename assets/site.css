@@ -594,3 +594,8 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .admin-page .admin-brand-lock svg{width:15px;height:15px;display:block}
 .admin-page .admin-heading{align-items:center}
 \n/* Universal access code register */\n.universal-access-code{display:block;width:max-content;max-width:100%;font-size:15px;letter-spacing:.08em;padding:8px 10px;background:#f1f6fa;border:1px solid #d8e5ef;border-radius:8px;overflow-wrap:anywhere}\n
+/* Admin handbook action in dashboard toolbar */
+.admin-toolbar .admin-docs-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;border:1px solid #dce6ef;border-radius:9px;background:#f7fafd;color:#245b82;text-decoration:none;font-size:12px;font-weight:750;line-height:1.2;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+.admin-toolbar .admin-docs-link:hover{background:#eaf3fa;border-color:#b9d2e5;color:#124c78}
+.admin-toolbar .admin-docs-link span{font-size:13px;opacity:.75}
+@media(max-width:700px){.admin-toolbar .admin-docs-link{padding:8px 10px}}
