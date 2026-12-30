@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<link rel="stylesheet" href="./assets/site.css?v=admin-docs-20261229-1">
+<title>Admin-Dokumentation · Ebelu Aktuell</title>
+<style>
+.docs-admin{max-width:1040px;margin:0 auto;padding:34px 20px 70px}.docs-admin h1{font-size:clamp(28px,4vw,42px);margin:8px 0}.docs-admin .lead{color:#60758a;line-height:1.65;max-width:760px}.docs-admin section{margin:28px 0;padding:22px;border:1px solid #dce6ef;border-radius:15px;background:#fff}.docs-admin h2{margin:0 0 12px;font-size:22px}.docs-admin h3{margin:20px 0 8px;font-size:16px}.docs-admin p,.docs-admin li{line-height:1.65;color:#40566b}.docs-admin li{margin:5px 0}.docs-admin code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.docs-admin pre{overflow:auto;padding:16px;border-radius:10px;background:#102235;color:#e7f1fa;font-size:12px;line-height:1.6;white-space:pre;tab-size:2}.docs-admin .preview-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#72879a;font-weight:750;margin:16px 0 7px}.docs-admin .preview-frame{border:1px solid #dce6ef;border-radius:12px;padding:18px;background:#f7fafd}.docs-admin .sample-card{max-width:340px;padding:17px;border:1px solid #dce6ef;border-radius:12px;background:white}.docs-admin .sample-card strong{display:block;color:#1b3e5c}.docs-admin .sample-card p{font-size:13px;margin:8px 0}.docs-admin .sample-button{display:inline-block;padding:8px 12px;background:#1769b2;color:white;border-radius:7px;font-size:12px;font-weight:700}.docs-admin .toc{display:flex;gap:8px;flex-wrap:wrap}.docs-admin .toc a{padding:8px 11px;border:1px solid #dce6ef;border-radius:8px;color:#20557e;text-decoration:none;font-size:12px;font-weight:700}.docs-admin .warning{padding:13px 15px;background:#fff8eb;border-left:3px solid #d79a35;border-radius:0 9px 9px 0}.docs-admin .gate{max-width:560px;margin:70px auto;padding:26px;border:1px solid #dce6ef;border-radius:16px;background:#fff}.docs-admin .gate a{color:#1769b2;font-weight:700}.docs-admin .muted{font-size:12px;color:#77899a}.docs-admin .top-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.docs-admin .top-actions a{font-size:13px;font-weight:700;color:#1769b2}
+</style>
+</head>
+<body class="admin-page">
+<div class="topline"></div>
+<header><div class="wrap nav"><a class="brand admin-brand" href="./admin.html" aria-label="Zur Admin-Verwaltung"><img src="./assets/admin/android-chrome-512x512.png?v=20261229" alt="Ebelu Aktuell Admin"></a><nav class="links" id="navlinks"><a href="./admin.html">Verwaltung</a><a href="./admin-docs.html" aria-current="page">Docs</a><a href="./index.html">Website</a></nav><button class="menu" id="menu" aria-expanded="false">Menü</button></div></header>
+<main class="docs-admin">
+<div id="docs-gate" class="gate"><div class="eyebrow">Interne Dokumentation</div><h1>Admin-Anmeldung erforderlich</h1><p>Die Anleitung ist nur mit einer gültigen Redaktions-Admin-Sitzung zugänglich.</p><p id="gate-status" class="muted">Zugriff wird geprüft …</p><a href="./admin.html">Zur Admin-Anmeldung →</a></div>
+<div id="docs-content" hidden>
+<div class="eyebrow">Intern · Handbuch</div><h1>Admin-Handbuch</h1><p class="lead">Die vollständige Arbeitsanleitung für die Verwaltung von Ebelu Aktuell. Hier steht, wofür jeder Bereich gedacht ist, wie typische Abläufe funktionieren und worauf vor dem Veröffentlichen zu achten ist.</p>
+<div class="top-actions"><a href="./admin.html">← Zur Redaktionsverwaltung</a><a href="#ablauf">Zum Schnellablauf ↓</a></div>
+<section><h2>Inhalt</h2><div class="toc"><a href="#ablauf">Schnellablauf</a><a href="#ausgaben">Ausgaben</a><a href="#codes">Ausgabencodes</a><a href="#gutscheine">Gutscheine</a><a href="#anfragen">Anfragen</a><a href="#team">Team</a><a href="#nachrichten">Nachrichten</a><a href="#technik">Technik &amp; Sicherheit</a><a href="#code">Code-Vorschauen</a></div></section>
+<section id="ablauf"><h2>1. Schnellablauf für den Alltag</h2><ol><li>Admin-Seite öffnen und mit dem Admin-Passwort anmelden.</li><li>Oben die Übersicht prüfen. Bei Bedarf „Aktualisieren“ drücken.</li><li>Neue Bewerbungen, Gutscheinanfragen und Nachrichten in den jeweiligen Tabs prüfen.</li><li>Bei neuen Ausgaben zuerst PDF und Metadaten kontrollieren, dann hochladen und den angezeigten Zugangscode sicher verwahren.</li><li>Nach Änderungen die öffentliche Seite in einem neuen Tab prüfen.</li></ol><p class="warning"><strong>Wichtig:</strong> Niemals Admin-Passwörter, Sitzungstokens oder persönliche Kontaktdaten in öffentliche Artikel, Screenshots oder Nachrichten kopieren.</p></section>
+<section id="ausgaben"><h2>2. Ausgaben verwalten</h2><p>Im Tab <strong>Ausgaben</strong> werden digitale Ausgaben angelegt und gepflegt.</p><h3>Neue Ausgabe veröffentlichen</h3><ol><li>Einen eindeutigen Ausgabentitel eintragen.</li><li>Die Ausgabennummer eintragen. Vorher prüfen, ob diese Nummer schon existiert.</li><li>Eine kurze, sachliche Beschreibung ergänzen.</li><li>Die fertige PDF-Datei auswählen. Der Admin-Bereich nennt eine maximale Dateigröße von 15 MB.</li><li>„PDF hochladen“ auslösen und warten, bis eine Erfolgsmeldung erscheint.</li><li>Den danach angezeigten neuen Zugangscode notieren und sicher aufbewahren.</li><li>Im öffentlichen Ausgabenarchiv prüfen, ob Titel, Beschreibung und Titelseiten-Vorschau richtig aussehen.</li></ol><h3>Qualitätskontrolle</h3><ul><li>PDF vor dem Upload vollständig öffnen und auf Lesbarkeit prüfen.</li><li>Keine Entwürfe, privaten Daten oder fremde urheberrechtlich geschützte Inhalte veröffentlichen.</li><li>Nach dem Upload prüfen, ob die Vorschau scharf genug ist und die Ausgabe korrekt geöffnet werden kann.</li><li>Bei einer Korrektur die Ausgabe nicht versehentlich unter einer zweiten Nummer doppelt anlegen.</li></ul></section>
+<section id="codes"><h2>3. Ausgabencodes</h2><p>Jede Ausgabe besitzt einen eigenen Zugangscode. Im Tab <strong>Ausgabencodes</strong> können die vorhandenen Codes verwaltet werden.</p><ul><li><strong>Kopieren:</strong> kopiert den angezeigten Code in die Zwischenablage.</li><li><strong>Zurücksetzen:</strong> erstellt einen neuen Code für die verknüpfte Ausgabe. Der bisherige Code wird dadurch ungültig.</li><li><strong>Sperren:</strong> deaktiviert einen Code vorübergehend.</li><li><strong>Aktivieren:</strong> schaltet einen zuvor gesperrten Code wieder frei.</li><li><strong>Löschen:</strong> entfernt den Code. Bei verknüpften Ausgaben wird zusätzlich der alte Hash ungültig gemacht.</li></ul><p class="warning">Einen Code nur zurücksetzen, wenn der alte Code nicht mehr verwendet werden soll. Den neuen Code direkt nach der Aktion sicher notieren. Ein Code darf nicht öffentlich in der Website oder in einem frei zugänglichen Screenshot erscheinen.</p></section>
+<section id="gutscheine"><h2>4. Gutscheine erstellen und verwalten</h2><p>Im Tab <strong>Gutscheine</strong> können persönliche Gutscheine angelegt werden. Name ist erforderlich; E-Mail und interne Notiz sind optional.</p><ol><li>Den Namen der zugeordneten Person eintragen.</li><li>Optional eine E-Mail-Adresse und eine interne Notiz ergänzen.</li><li>„Persönlichen Gutschein erstellen“ wählen.</li><li>Den angezeigten Gutscheincode kopieren und der richtigen Person sicher mitteilen.</li><li>Im Gutscheinregister Status und Zuordnung kontrollieren.</li></ol><p>Gutscheincodes sind personenbezogen. Vor dem Weitergeben immer kontrollieren, ob der angezeigte Name stimmt. Statusänderungen und Einlösungen im Register nachverfolgen.</p></section>
+<section id="anfragen"><h2>5. Gutscheinanfragen prüfen</h2><p>Im Tab <strong>Anfragen</strong> erscheinen eingegangene Gutscheinanfragen. Angaben und gewünschte Ausgabe prüfen. Bei Genehmigung kann aus der Anfrage ein personalisierter Gutschein erstellt werden. Unklare oder doppelte Anfragen vor der Entscheidung abgleichen. Nur notwendige personenbezogene Informationen verwenden.</p></section>
+<section id="team"><h2>6. Team-Bewerbungen und Personen</h2><h3>Bewerbungen</h3><p>Im Tab <strong>Team-Bewerbungen</strong> werden Bewerbungen für Redaktion und Mitgliedschaft geprüft. Motivation, Klasse und gewünschte Rolle sorgfältig lesen. Bei Annahme wird die Person in die Personenverwaltung übernommen; anschließend die öffentlichen Angaben kontrollieren. Bei Ablehnung keine unnötigen privaten Daten weiterverwenden.</p><h3>Team &amp; Lehrkräfte</h3><p>Im Tab <strong>Team &amp; Lehrkräfte</strong> lassen sich Personenprofile bearbeiten. Bereich (Redaktion, Lehrkraft oder Mitglied), Name, Funktion, Beschreibung, Reihenfolge und öffentliche Sichtbarkeit festlegen. Private E-Mail und Telefonnummer sind nur interne Kontaktdaten. Profilfotos dürfen JPG, PNG oder WebP sein und maximal 5 MB groß sein.</p><ul><li>Für öffentliche Profile nur freigegebene Fotos und Texte verwenden.</li><li>Vor dem Speichern Namen und Schreibweise kontrollieren.</li><li>„Öffentlich anzeigen“ deaktivieren, wenn ein Profil nicht auf der Website erscheinen soll.</li><li>Bei Fotoänderungen prüfen, ob das neue Bild richtig zugeschnitten ist und keine unbeteiligten Personen zeigt.</li></ul></section>
+<section id="nachrichten"><h2>7. Kontakt und Nachrichten</h2><p>Im Tab <strong>Nachrichten</strong> werden Kontaktanfragen angezeigt. Nachricht öffnen und vollständig lesen, dann als gelesen markieren oder schließen. Bei einer Antwort die Absenderadresse aus der Nachricht verwenden und keine privaten Angaben an andere Personen weitergeben. Offene Anliegen nicht einfach schließen, bevor sie bearbeitet wurden.</p></section>
+<section id="technik"><h2>8. Technik, Fehlerbehebung und Sicherheit</h2><ul><li><strong>Liste lädt nicht:</strong> einmal „Aktualisieren“ verwenden. Wenn die Sitzung abgelaufen ist, erneut anmelden.</li><li><strong>Änderung scheint nicht sichtbar:</strong> Seite neu laden; auf dem iPhone gegebenenfalls den Tab schließen und erneut öffnen. Änderungen können durch Browser-Cache verzögert erscheinen.</li><li><strong>Upload schlägt fehl:</strong> Dateityp und Dateigröße prüfen, Verbindung kontrollieren und erneut versuchen. Nicht mehrfach schnell hintereinander absenden.</li><li><strong>Code funktioniert nicht:</strong> prüfen, ob er zur richtigen Ausgabe gehört und aktiv ist. Nach einem Zurücksetzen gilt nur der neue Code.</li><li><strong>Keine Passwörter teilen:</strong> Admin-Zugangsdaten nur an ausdrücklich berechtigte Admins geben. Sitzungstokens sind ebenfalls vertraulich.</li><li><strong>Datensparsamkeit:</strong> private E-Mails, Telefonnummern und Bewerbungsdaten nur für den notwendigen Redaktionszweck verwenden.</li></ul><p>Wenn ein Fehler nach einem erneuten Laden bestehen bleibt, notiere den genauen Wortlaut, den betroffenen Bereich und ungefähr den Zeitpunkt. Keine Passwörter oder vollständigen Zugangscodes in eine Fehlermeldung aufnehmen.</p></section>
+<section id="code"><h2>9. Code-Vorschauen</h2><p>Die folgenden Ausschnitte zeigen vereinfacht, wie typische Bausteine der Website im Quellcode aufgebaut sind. Die Vorschau darunter zeigt das ungefähre Ergebnis im Browser. Die Beispiele sind Anschauungsmaterial und keine vollständigen Dateien.</p>
+<h3>HTML – Inhaltskarte</h3><div class="preview-label">Code aus dem Website-Aufbau (Beispiel)</div><pre><code>&lt;article class="docs-card"&gt;
+  &lt;h2&gt;Ausgaben entdecken&lt;/h2&gt;
+  &lt;p&gt;Im Archiv findest du alle Ausgaben.&lt;/p&gt;
+  &lt;a href="./ausgaben.html"&gt;Zum Archiv&lt;/a&gt;
+&lt;/article&gt;</code></pre><div class="preview-label">Browser-Vorschau</div><div class="preview-frame"><div class="sample-card"><strong>Ausgaben entdecken</strong><p>Im Archiv findest du alle Ausgaben.</p><span class="sample-button">Zum Archiv</span></div></div>
+<h3>CSS – Gestaltung einer Karte</h3><div class="preview-label">Code (Beispiel)</div><pre><code>.docs-card {
+  padding: 22px;
+  border: 1px solid #dce8f2;
+  border-radius: 16px;
+  background: #fff;
+}
+.docs-card h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}</code></pre><div class="preview-label">Wirkung der Gestaltung</div><div class="preview-frame"><div class="sample-card" style="padding:22px;border-radius:16px"><strong style="font-size:20px;margin-bottom:8px">Eine ruhige Kartenfläche</strong><p>Abstand, feiner Rahmen und abgerundete Ecken sorgen für klare Gliederung.</p></div></div>
+<h3>JavaScript – Formularaktion</h3><div class="preview-label">Code (gekürztes Beispiel)</div><pre><code>form.addEventListener("submit", async event =&gt; {
+  event.preventDefault();
+  button.disabled = true;
+  feedback.textContent = "Wird gespeichert …";
+  try {
+    const result = await saveEntry();
+    feedback.textContent = result.success
+      ? "Erfolgreich gespeichert."
+      : "Speichern fehlgeschlagen.";
+  } finally {
+    button.disabled = false;
+  }
+});</code></pre><div class="preview-label">Ablauf-Vorschau</div><div class="preview-frame"><ol><li>Admin sendet Formular.</li><li>Website verhindert doppeltes Absenden.</li><li>Server speichert die Daten.</li><li>Erfolg oder Fehler wird angezeigt.</li></ol></div>
+</section>
+<p class="muted">Stand: 29.12.2026 · Diese Anleitung muss bei jeder Änderung an Admin-Funktionen, Abläufen, Formularen oder Zugriffsregeln mit aktualisiert werden.</p>
+</div>
+</main>
+<script>
+(()=>{
+ const gate=document.getElementById("docs-gate"),content=document.getElementById("docs-content"),status=document.getElementById("gate-status");
+ const token=localStorage.getItem("ebelu_admin_session")||"";
+ if(!token){status.textContent="Keine aktive Admin-Sitzung gefunden. Bitte zuerst anmelden.";return;}
+ fetch("https://eopvkwhcgznvubesaszv.supabase.co/functions/v1/ebelu-api",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":"sb_publishable_d3hVgDqwTuB63BtfumPwoQ_ngy2ig_c","Authorization":"Bearer sb_publishable_d3hVgDqwTuB63BtfumPwoQ_ngy2ig_c","x-ebelu-admin-session":token},body:JSON.stringify({action:"admin-list"})})
+ .then(async response=>({ok:response.ok,data:await response.json()}))
+ .then(({ok,data})=>{if(!ok||data.error||!Array.isArray(data.issues)){localStorage.removeItem("ebelu_admin_session");status.textContent="Die Admin-Sitzung ist ungültig oder abgelaufen. Bitte erneut anmelden.";return;}gate.hidden=true;content.hidden=false;})
+ .catch(()=>{status.textContent="Die Berechtigung konnte nicht geprüft werden. Bitte später erneut versuchen.";});
+})();
+</script>
+</body></html>
