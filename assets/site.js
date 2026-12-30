@@ -169,27 +169,21 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
  let chosenImages=[],savedScrollY=0;
  function escapeHTML(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));}
  const safeURL=value=>{try{const u=new URL(value,location.href);return ["http:","https:"].includes(u.protocol)?u.href:null}catch{return null}};
- function inlineMD(raw){let s=escapeHTML(raw).replace(/\\([*_~])/g,"$1"),codes=[],images=[];
+ function inlineMD(raw){let s=escapeHTML(raw).replace(/\\([*_~])/g,"$1"),codes=[];
  s=s.replace(/\x60([^\x60]+)\x60/g,(_,code)=>{const token="@@CODE"+codes.length+"@@";codes.push("<code>"+code+"</code>");return token});
- s=s.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,(_,alt,url)=>{const safe=safeURL(url);if(!safe)return alt;const token="@@IMAGE"+images.length+"@@";images.push('<img src="'+safe+'" alt="'+alt+'" loading="lazy">');return token});
  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>{const safe=safeURL(url);return safe?'<a href="'+safe+'" target="_blank" rel="noopener noreferrer">'+label+'</a>':label});
  s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>");
- s=s.replace(/==([^=\n]+)==/g,"<mark>$1</mark>");
- s=s.replace(/\[\^([^\]]+)\]/g,(_,id)=>'<sup class="md-footnote-ref">['+id+']</sup>');
  s=s.replace(/\*([^*\n]+)\*/g,"<em>$1</em>").replace(/_([^_\n]+)_/g,"<em>$1</em>");
  s=s.replace(/~~([^~]+)~~/g,"<del>$1</del>");
- s=s.replace(/@@IMAGE(\d+)@@/g,(_,i)=>images[Number(i)]||"");
  s=s.replace(/@@CODE(\d+)@@/g,(_,i)=>codes[Number(i)]||"");return s}
  function renderMarkdown(text){
  const normalized=String(text||"").replace(/\r/g,"").replace(/\\?<br\s*\/?\s*>/gi,"\n").replace(/&lt;br\s*\/?&gt;/gi,"\n").replace(/^[ \t]*[•●▪]\s*/gm,"- ");
  const lines=normalized.split("\n"),out=[];let i=0;
- const footnotes={};
  const cellsOf=row=>{let value=row.trim();if(value.startsWith("|"))value=value.slice(1);if(value.endsWith("|")&&!value.endsWith("\\|"))value=value.slice(0,-1);return value.replace(/\\\|/g,"@@PIPE@@").split("|").map(cell=>cell.replace(/@@PIPE@@/g,"|").trim())};
  const isTableLine=row=>row.includes("|");
  const separator=row=>{const cells=cellsOf(row);return cells.length>0&&cells.every(cell=>/^:?-{3,}:?$/.test(cell))?cells.map(cell=>cell.startsWith(":")?(cell.endsWith(":")?"center":"left"):(cell.endsWith(":")?"right":"left")):null};
  while(i<lines.length){
  let line=lines[i];if(!line.trim()){i++;continue}
- const foot=line.match(/^\s*\[\^([^\]]+)\]:\s*(.*)$/);if(foot){footnotes[foot[1]]=foot[2];i++;continue}
  if(/^\s*\x60\x60\x60/.test(line)){const lang=line.trim().slice(3).trim();let code=[];i++;while(i<lines.length&&!/^\s*\x60\x60\x60/.test(lines[i]))code.push(lines[i++]);if(i<lines.length)i++;out.push('<pre class="md-code"><code'+(lang?' data-language="'+escapeHTML(lang)+'"':'')+'>'+escapeHTML(code.join("\n"))+'</code></pre>');continue}
  const firstPipe=line.indexOf("|"),tableHeader=line.trim().startsWith("|")?line:(firstPipe>0?line.slice(firstPipe):line),tableLead=firstPipe>0&&!line.trim().startsWith("|")?line.slice(0,firstPipe).trim():"";
  if(i+1<lines.length&&isTableLine(tableHeader)&&isTableLine(lines[i+1])&&separator(lines[i+1])){
@@ -203,13 +197,10 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
  if(/^\s*([-*_])\1\1\s*$/.test(line)){out.push("<hr>");i++;continue}
  const hm=line.match(/^(#{1,6})\s+(.+)$/);if(hm){const level=hm[1].length;out.push("<h"+level+">"+inlineMD(hm[2])+"</h"+level+">");i++;continue}
  if(/^>\s?/.test(line)){let q=[];while(i<lines.length&&/^>\s?/.test(lines[i]))q.push(lines[i++].replace(/^>\s?/,""));out.push("<blockquote>"+q.map(x=>"<p>"+inlineMD(x)+"</p>").join("")+"</blockquote>");continue}
- if(/^\s*[-*+]\s+\[[ xX]\]\s+/.test(line)){let items=[];while(i<lines.length&&/^\s*[-*+]\s+\[[ xX]\]\s+/.test(lines[i])){const m=lines[i++].match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/);items.push('<li class="md-task"><input type="checkbox" disabled'+(m[1].toLowerCase()==="x"?' checked':'')+'><span>'+inlineMD(m[2])+'</span></li>')}out.push('<ul class="md-task-list">'+items.join("")+'</ul>');continue}
  if(/^\s*[-*+]\s+/.test(line)){let items=[];while(i<lines.length&&/^\s*[-*+]\s+/.test(lines[i]))items.push(lines[i++].replace(/^\s*[-*+]\s+/,""));out.push("<ul>"+items.map(x=>"<li>"+inlineMD(x)+"</li>").join("")+"</ul>");continue}
  if(/^\s*\d+[.)]\s+/.test(line)){let items=[];while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i]))items.push(lines[i++].replace(/^\s*\d+[.)]\s+/,""));out.push("<ol>"+items.map(x=>"<li>"+inlineMD(x)+"</li>").join("")+"</ol>");continue}
  let para=[line];i++;while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\s|>\s?|\s*[-*+]\s+|\s*\d+[.)]\s+|\s*\x60\x60\x60)/.test(lines[i]))para.push(lines[i++]);out.push("<p>"+para.map(inlineMD).join("<br>")+"</p>");
- }
- const ids=Object.keys(footnotes);if(ids.length)out.push('<section class="md-footnotes"><hr><h4>Fußnoten</h4><ol>'+ids.map(id=>'<li>'+inlineMD(footnotes[id])+'</li>').join("")+'</ol></section>');
- return out.join("")
+ }return out.join("")
  }
  const add=(text,who)=>{const el=document.createElement("div");el.className="ebelu-ai-bubble "+who;if(who==="bot")el.innerHTML=renderMarkdown(text);else el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight;return el};
  const renderAttachments=()=>{attachments.replaceChildren();attachments.hidden=!chosenImages.length;chosenImages.forEach((item,index)=>{const wrap=document.createElement("div");wrap.className="ebelu-ai-attachment";const img=document.createElement("img");img.src=item.preview;img.alt="Ausgewähltes Bild "+(index+1);const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Bild entfernen");remove.addEventListener("click",()=>{chosenImages.splice(index,1);renderAttachments()});wrap.append(img,remove);attachments.append(wrap)})};
