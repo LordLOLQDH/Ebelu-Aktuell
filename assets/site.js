@@ -80,7 +80,7 @@ async function enableAdminPush(){
   const result=await adminCall("admin-push-subscribe",{client_id:adminClientId,subscription:subscription.toJSON(),categories:selectedPushCategories(),user_agent:navigator.userAgent});
   if(result.error)throw new Error(result.error);
   feedback.textContent="Benachrichtigungen wurden aktiviert.";
-  await if(adminUser?.role!=="LEHRER")initAdminPush();
+  await initAdminPush();
  }catch(error){feedback.textContent=error.message||"Aktivierung fehlgeschlagen.";setPushButtons(false);button.disabled=false}
 }
 $("admin-push-enable")?.addEventListener("click",enableAdminPush);
