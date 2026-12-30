@@ -95,7 +95,7 @@ function applyRoleUi(){
  const role=adminUser?.role||"";document.body.dataset.role=role;
  document.querySelectorAll(".superadmin-only").forEach(el=>el.hidden=role!=="SUPERADMIN");document.querySelectorAll("[data-admin-tab=member-access],[data-admin-panel=member-access]").forEach(el=>el.hidden=true);
  if(role==="LEHRER"){
-  const allowed=["requests","applications","people","messages"];
+  const allowed=["issues","requests","applications","people","messages"];
   document.querySelectorAll("[data-admin-tab]").forEach(el=>el.hidden=!allowed.includes(el.dataset.adminTab));
   document.querySelectorAll("[data-admin-panel]").forEach(el=>el.hidden=!allowed.includes(el.dataset.adminPanel));
   document.querySelectorAll(".admin-section button,.admin-section form").forEach(el=>{if(el.tagName==="FORM")el.hidden=true;else el.disabled=true});$("admin-push-open").hidden=true;$("sync-school-docs").hidden=true;
@@ -189,7 +189,7 @@ function renderOwnMessages(messages){const host=$("own-user-message-list");if(!h
 $("admin-account-settings-form")?.addEventListener("submit",async e=>{e.preventDefault();const password=$("admin-settings-password").value,confirmPassword=$("admin-settings-confirm").value,feedback=$("admin-settings-feedback"),button=e.submitter;if(password!==confirmPassword){feedback.textContent="Die Passwörter stimmen nicht überein.";return}button.disabled=true;try{const z=await adminCall("user-change-credentials",{username:$("admin-settings-username").value.trim(),password});if(z.error)throw new Error(z.error);adminUser={...adminUser,...z};$("admin-settings-password").value="";$("admin-settings-confirm").value="";feedback.textContent="Deine Zugangsdaten wurden geändert."}catch(err){feedback.textContent=err.message||"Änderung fehlgeschlagen."}finally{button.disabled=false}});
 async function loadAdmin(){
  const [r,vr,mr,pr,ar,self]=await Promise.all([
-  adminCall("admin-list").catch(error=>({error:error.message||"Ausgaben konnten nicht geladen werden."})),
+  adminCall(adminUser?.role==="LEHRER"?"teacher-issues-list":"admin-list").catch(error=>({error:error.message||"Ausgaben konnten nicht geladen werden."})),
   adminCall("admin-voucher-requests").catch(error=>({error:error.message||"Gutscheinanfragen konnten nicht geladen werden."})),
   adminCall("admin-messages").catch(error=>({error:error.message||"Nachrichten konnten nicht geladen werden."})),
   adminCall("admin-people-list").catch(error=>({error:error.message||"Personen konnten nicht geladen werden."})),
