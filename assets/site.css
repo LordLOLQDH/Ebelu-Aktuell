@@ -683,3 +683,14 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
 .admin-push-box>.admin-row-meta{display:block;line-height:1.6}
 .admin-push-box .feedback{margin:8px 0 0}
 @media(max-width:700px){.admin-push-intro{flex-direction:column}.admin-push-actions{justify-content:flex-start}.admin-push-preferences{grid-template-columns:1fr}.admin-push-box{padding:18px}}
+
+/* Push settings live in their own compact menu */
+.admin-push-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(11,28,44,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.admin-push-overlay[hidden]{display:none!important}
+.admin-push-box{width:min(680px,100%);max-height:min(82vh,760px);overflow:auto;margin:0;padding:25px 26px;border:1px solid #dce8f2;border-radius:18px;background:#fff;box-shadow:0 24px 80px rgba(10,35,58,.22)}
+.admin-push-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.admin-push-modal-head .admin-push-intro{flex:1}
+.admin-push-close{flex:0 0 36px;width:36px;height:36px;padding:0;border:1px solid #dce6ee;border-radius:50%;background:#f7fafc;color:#456078;font-size:25px;line-height:1;cursor:pointer}
+.admin-push-close:hover{background:#edf4f9}
+.admin-push-menu-button{white-space:nowrap}
+@media(max-width:700px){.admin-push-overlay{align-items:flex-end;padding:10px}.admin-push-box{max-height:88vh;padding:20px;border-radius:18px 18px 12px 12px}.admin-push-modal-head{gap:10px}.admin-push-intro{flex-direction:row;align-items:flex-start}.admin-push-actions{justify-content:flex-start}}
