@@ -117,9 +117,31 @@ function renderAdminLists(){const universalHost=$("universal-code-list");if(univ
   if(p.private_email||p.private_phone)main.append(node("span","admin-private-contact","Intern · "+[p.private_email,p.private_phone].filter(Boolean).join(" · ")));
   const actions=node("div","admin-row-actions"),edit=node("button","secondary","Bearbeiten");edit.type="button";edit.addEventListener("click",()=>editPerson(p));
   const del=node("button","secondary danger","Löschen");del.type="button";del.addEventListener("click",async()=>{if(!confirm(p.name+" wirklich löschen?"))return;del.disabled=true;const z=await adminCall("admin-person-delete",{id:p.id});if(z.error)alert(z.error);await loadAdmin()});
-  const account=p.member_account;main.append(node("span","admin-row-meta",!account?"Noch kein persönlicher Zugang":!account.is_active?"Mitgliederzugang gesperrt":account.password_configured?"Mitgliederzugang eingerichtet":"Code vergeben · Passwort noch nicht eingerichtet"));
-  const access=node("button","secondary",account?"Zugangscode neu ausstellen":"Zugangscode erstellen");access.type="button";access.addEventListener("click",async()=>{if(!confirm("Einen persönlichen Code für "+p.name+" ausstellen? Ein bisheriger Code und ein vorhandenes Passwort werden dadurch ungültig."))return;access.disabled=true;try{const z=await adminCall("admin-member-code",{person_id:p.id});if(z.error)throw new Error(z.error);alert("Persönlicher Zugangscode für "+p.name+":\n\n"+z.member_code+"\n\nBitte sicher weitergeben. Der Code wird nur einmal angezeigt.");await loadAdmin()}catch(error){alert(error.message||"Code konnte nicht erstellt werden.")}finally{access.disabled=false}});
-  actions.append(edit,access,del);card.append(main,actions);$("person-list").append(card);
+  const account=p.user_account||null;
+  if(["editor","teacher"].includes(p.category)){
+   main.append(node("span","admin-row-meta",account?(account.is_active?"Benutzerkonto aktiv · "+account.username+" · "+account.role:"Benutzerkonto gesperrt · "+account.username):"Noch kein persönliches Benutzerkonto"));
+   if(!account){
+    const create=node("button","secondary","Konto erstellen");create.type="button";
+    create.addEventListener("click",async()=>{
+     if(!confirm("Ein persönliches "+(p.category==="teacher"?"Lehrkräfte-":"Team-")+"Konto für "+p.name+" erstellen?"))return;
+     create.disabled=true;
+     try{
+      const z=await adminCall("admin-person-account-create",{person_id:p.id});
+      if(z.error)throw new Error(z.error);
+      $("member-account-result-name").textContent="Name: "+z.name+" · Rolle: "+z.role;
+      $("member-account-result-username").textContent=z.username;
+      $("member-account-result-password").textContent=z.password;
+      $("member-account-create-result").classList.remove("hidden");
+      $("member-account-create-feedback").textContent="Konto erstellt. Zugangsdaten jetzt kopieren und sicher weitergeben.";
+      document.querySelector('[data-admin-tab="member-access"]')?.click();
+      await loadAdmin();
+     }catch(error){alert(error.message||"Konto konnte nicht erstellt werden.")}
+     finally{create.disabled=false}
+    });
+    actions.append(create);
+   }
+  }else main.append(node("span","admin-row-meta","Persönlicher Zugang wird über den Mitgliederbereich verwaltet."));
+  actions.append(edit,del);card.append(main,actions);$("person-list").append(card);
  });
  const memberHost=$("member-access-list");
  if(memberHost){
