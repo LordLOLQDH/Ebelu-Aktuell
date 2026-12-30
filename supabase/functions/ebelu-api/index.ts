@@ -479,10 +479,40 @@ Deno.serve(async(req)=>{
   if(action==="admin-people-list"){
    const {data,error}=await db.from("ebelu_people").select("*").order("sort_order",{ascending:true}).order("name",{ascending:true});
    if(error)return json({error:"Personen konnten nicht geladen werden."},500);
-   const {data:accounts,error:accountError}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active").eq("role","MITGLIED").not("person_id","is",null);
+   const {data:accounts,error:accountError}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active").in("role",["MITGLIED","LEHRER"]).not("person_id","is",null);
    if(accountError)return json({error:"Mitgliederkonten konnten nicht geladen werden."},500);
    const accountMap=new Map((accounts||[]).map((a:Record<string,unknown>)=>[String(a.person_id),a]));
    return json({people:(data||[]).map((p:Record<string,unknown>)=>({...p,user_account:accountMap.get(String(p.id))||null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}))});
+  }
+  if(action==="admin-person-account-create"){
+   const personId=String(body.person_id||"");
+   if(!/^[0-9a-f-]{36}$/i.test(personId))return json({error:"Ungültige Personen-ID."},400);
+   const {data:person,error:personError}=await db.from("ebelu_people").select("id,name,category,is_active").eq("id",personId).maybeSingle();
+   if(personError||!person)return json({error:"Person nicht gefunden."},404);
+   if(!person.is_active)return json({error:"Für inaktive Personen kann kein Konto erstellt werden."},409);
+   if(!["editor","teacher"].includes(person.category))return json({error:"Konten können hier nur für Teammitglieder und Lehrkräfte erstellt werden."},400);
+   const role=person.category==="teacher"?"LEHRER":"MITGLIED";
+   const {data:existing,error:existingError}=await db.from("ebelu_user_accounts").select("id,username,role,is_active").eq("person_id",personId).maybeSingle();
+   if(existingError)return json({error:"Vorhandenes Konto konnte nicht geprüft werden."},500);
+   if(existing)return json({error:"Für diese Person existiert bereits ein Benutzerkonto ("+existing.username+")."},409);
+   const base=String(person.name).normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\\.|\\.$/g,"").slice(0,22)||"ebelu";
+   let username="";
+   for(let attempt=0;attempt<8;attempt++){
+    const suffix=Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x=>x.toString(36).padStart(2,"0")).join("").slice(0,6);
+    const candidate=(base+"."+suffix).slice(0,32);
+    const {data:used,error:lookupError}=await db.from("ebelu_user_accounts").select("id").eq("username_norm",candidate.toLowerCase()).maybeSingle();
+    if(lookupError)return json({error:"Benutzername konnte nicht geprüft werden."},500);
+    if(!used){username=candidate;break;}
+   }
+   if(!username)return json({error:"Es konnte kein freier Benutzername erstellt werden. Bitte erneut versuchen."},409);
+   const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_";
+   const random=new Uint8Array(22);crypto.getRandomValues(random);
+   const password=Array.from(random,b=>alphabet[b%alphabet.length]).join("");
+   const salt=code(),hash=await memberPasswordHash(password,salt);
+   const {data:account,error:accountError}=await db.from("ebelu_user_accounts").insert({username,password_salt:salt,password_hash:hash,role,person_id:personId,is_active:true,must_change_credentials:true}).select("id,username,role,person_id").single();
+   if(accountError)return json({error:"Benutzerkonto konnte nicht erstellt werden. Bitte prüfe, ob bereits ein Konto existiert."},409);
+   await securityLog(auth.account,"person_account_created",req,true,{target_user_id:account.id,person_id:personId,role});
+   return json({success:true,name:person.name,username:account.username,password,role},201);
   }
   if(action==="admin-member-account-create"){
    const name=String(body.name||"").trim().replace(/\\s+/g," ");
