@@ -8,21 +8,23 @@ const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,
 const db=createClient(SUPABASE_URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
 const PUSH_VAPID_PUBLIC_KEY="BJfyFJrEQq5Pg91t6DQ5jOOFF-Kj34c55imCwzV5eLFZv7exG4zk1M2MhMfx-H6cBjt1D9Ae3n3FRO587Qbs7N4";
 const PUSH_CATEGORIES=["applications","messages","voucher_requests","logins","security","issues","voucher_activity"];
-async function sendAdminPush(category:string,title:string,message:string,url="./admin.html",excludeClientId="",onlyClientId=""){
+async function sendAdminPush(category:string,title:string,message:string,url="./admin.html",excludeClientId="",onlyClientId=""):Promise<number>{
  try{
   const {data:rows,error}=await db.from("ebelu_push_subscriptions").select("id,subscription,client_id,categories");
   if(error)throw error;
   const targets=(rows||[]).filter((row:Record<string,unknown>)=>Array.isArray(row.categories)&&(row.categories as string[]).includes(category)&&(!excludeClientId||row.client_id!==excludeClientId)&&(!onlyClientId||row.client_id===onlyClientId));
-  if(!targets.length)return;
+  if(!targets.length)return 0;
   const {data:privateKey,error:keyError}=await db.rpc("ebelu_get_push_private_key");
   if(keyError||typeof privateKey!=="string"||!privateKey)throw keyError||new Error("VAPID private key missing");
   const webpush=(await import("npm:web-push@3.6.7")).default;
   webpush.setVapidDetails("mailto:ebelu-aktuell@gmx.net",PUSH_VAPID_PUBLIC_KEY,privateKey);
+  let delivered=0;
   await Promise.all(targets.map(async(row:Record<string,unknown>)=>{
-   try{await webpush.sendNotification(row.subscription,JSON.stringify({title,body:message,url,tag:"ebelu-"+category}),{TTL:3600});}
+   try{await webpush.sendNotification(row.subscription,JSON.stringify({title,body:message,url,tag:"ebelu-"+category}),{TTL:3600});delivered++;}
    catch(error){const status=Number((error as Record<string,unknown>)?.statusCode||0);if(status===404||status===410)await db.from("ebelu_push_subscriptions").delete().eq("id",row.id);console.error("Admin push delivery failed",status,String(error).slice(0,180));}
   }));
- }catch(error){console.error("Admin push error",category,String(error).slice(0,250));}
+  return delivered;
+ }catch(error){console.error("Admin push error",category,String(error).slice(0,250));return -1;}
 }
 
 async function sha(s:string){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
@@ -264,7 +266,7 @@ Deno.serve(async(req)=>{
   if(action==="admin-push-subscribe"){
    const clientId=String(body.client_id||""),subscription=body.subscription as Record<string,unknown>,categories=Array.isArray(body.categories)?body.categories.filter((x:unknown)=>PUSH_CATEGORIES.includes(String(x))):PUSH_CATEGORIES;
    const endpoint=String(subscription?.endpoint||""),keys=subscription?.keys as Record<string,unknown>;
-   if(!/^[0-9a-f-]{36}$/i.test(clientId)||!/^https:\/\//.test(endpoint)||!keys||typeof keys.p256dh!=="string"||typeof keys.auth!=="string"||!categories.length)return json({error:"Push-Abonnement ist ungültig."},400);
+   if(!/^[0-9a-f-]{36}$/i.test(clientId)||!/^https:\/\//.test(endpoint)||!keys||typeof keys.p256dh!=="string"||typeof keys.auth!=="string" )return json({error:"Push-Abonnement ist ungültig."},400);
    const {error}=await db.from("ebelu_push_subscriptions").upsert({endpoint,subscription,client_id:clientId,categories,user_agent:String(body.user_agent||"").slice(0,300),updated_at:new Date().toISOString()},{onConflict:"endpoint"});
    if(error)return json({error:"Benachrichtigungen konnten nicht aktiviert werden."},500);
    return json({success:true,categories});
@@ -285,8 +287,10 @@ Deno.serve(async(req)=>{
   }
   if(action==="admin-push-test"){
    const clientId=String(body.client_id||"");if(!/^[0-9a-f-]{36}$/i.test(clientId))return json({error:"Ungültige Gerätekennung."},400);
-   await sendAdminPush("security","Testbenachrichtigung","Deine Ebelu-Admin-Benachrichtigungen funktionieren.","./admin.html","",clientId);
-   return json({success:true});
+   const delivered=await sendAdminPush("security","Testbenachrichtigung","Deine Ebelu-Admin-Benachrichtigungen funktionieren.","./admin.html","",clientId);
+   if(delivered<0)return json({error:"Der Push-Dienst konnte die Testnachricht nicht zustellen. Bitte später erneut versuchen."},503);
+   if(!delivered)return json({error:"Für dieses Gerät sind keine Testmeldungen aktiviert. Prüfe die Auswahl „Sicherheit & Testmeldungen“."},404);
+   return json({success:true,delivered});
   }
 
   if(action==="admin-team-applications"){
