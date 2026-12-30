@@ -401,7 +401,7 @@ footer{background:#123a60;color:#eaf4fd}
 }
 
 /* KI-Chat: saubere Ausrichtung, ruhiges Eingabefeld und gesperrter Seitenhintergrund */
-body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
+body.ebelu-ai-open{overflow:auto}
 .ebelu-ai-panel{z-index:10001;display:flex;flex-direction:column;overflow:hidden}
 .ebelu-ai-panel[hidden]{display:none!important}
 .ebelu-ai-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -642,3 +642,6 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
   text-decoration:none;
   vertical-align:middle;
 }
+
+/* Do not lock the complete page while the AI chat is open */
+body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!important;width:auto!important;overflow:auto!important}
