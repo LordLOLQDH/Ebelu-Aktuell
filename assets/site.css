@@ -848,3 +848,18 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
  .admin-page .admin-heading h1{font-size:32px}
  .admin-page .admin-toolbar button,.admin-page .admin-toolbar a{width:100%;text-align:center}
 }
+
+
+/* Quiet, collapsible account settings */
+.admin-account-quiet{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;margin:12px 0!important}
+.account-settings-details{border:1px solid #e5ebf1;border-radius:12px;background:rgba(255,255,255,.72);overflow:hidden}
+.account-settings-details summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;cursor:pointer;color:#526a7e}
+.account-settings-details summary::-webkit-details-marker{display:none}
+.account-settings-details summary:after{content:"+";font-size:18px;color:#71869a}
+.account-settings-details[open] summary:after{content:"−"}
+.account-settings-details summary>span:first-child{display:flex;align-items:center;gap:10px}
+.account-settings-details summary .eyebrow{margin:0;font-size:9px;letter-spacing:.12em;color:#8294a4}
+.account-settings-details summary strong{font-size:13px;font-weight:650}
+.account-settings-hint{font-size:11px;color:#8797a5}
+.account-settings-details form{padding:16px;border-top:1px solid #edf1f5}
+@media(max-width:520px){.account-settings-details summary{align-items:flex-start}.account-settings-hint{max-width:105px;text-align:right}}
