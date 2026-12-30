@@ -465,6 +465,24 @@ Deno.serve(async(req)=>{
    if(error)return json({error:"Personen konnten nicht geladen werden."},500);
    return json({people:(data||[]).map((p:Record<string,unknown>)=>({...p,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}))});
   }
+  if(action==="admin-member-account-create"){
+   const name=String(body.name||"").trim().replace(/\\s+/g," ");
+   if(name.length<2||name.length>100)return json({error:"Bitte einen Namen mit 2 bis 100 Zeichen eingeben."},400);
+   const base=name.normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\\.|\\.$/g,"").slice(0,22)||"mitglied";
+   let username="";
+   for(let attempt=0;attempt<8;attempt++){const suffix=Array.from(crypto.getRandomValues(new Uint8Array(3))).map(x=>x.toString(36).padStart(2,"0")).join("").slice(0,5);const candidate=(base+"."+suffix).slice(0,32);const {data:existing,error:lookupError}=await db.from("ebelu_user_accounts").select("id").eq("username_norm",candidate.toLowerCase()).maybeSingle();if(lookupError)return json({error:"Benutzername konnte nicht geprüft werden."},500);if(!existing){username=candidate;break;}}
+   if(!username)return json({error:"Es konnte kein freier Benutzername erstellt werden. Bitte erneut versuchen."},409);
+   const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_";
+   const random=new Uint8Array(22);crypto.getRandomValues(random);const password=Array.from(random,b=>alphabet[b%alphabet.length]).join("");
+   const personId=crypto.randomUUID();
+   const {error:personError}=await db.from("ebelu_people").insert({id:personId,category:"member",name,role_title:"Mitglied",description:"",private_email:null,private_phone:null,sort_order:100,is_active:true,photo_path:null});
+   if(personError)return json({error:"Mitglied konnte nicht angelegt werden."},500);
+   const salt=code(),hash=await memberPasswordHash(password,salt);
+   const {data:account,error:accountError}=await db.from("ebelu_user_accounts").insert({username,password_salt:salt,password_hash:hash,role:"MITGLIED",person_id:personId,is_active:true,must_change_credentials:true}).select("id,username,role,person_id").single();
+   if(accountError){await db.from("ebelu_people").delete().eq("id",personId);return json({error:"Mitgliederkonto konnte nicht angelegt werden. Bitte prüfe, ob der Benutzername bereits vergeben ist."},409);}
+   await securityLog(auth.account,"member_account_created",req,true,{target_user_id:account.id,person_id:personId});
+   return json({success:true,name,username:account.username,password,role:"MITGLIED"},201);
+  }
   if(action==="admin-member-code"){
    const id=String(body.person_id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Personen-ID."},400);
    const {data:person,error}=await db.from("ebelu_people").select("id,category,is_active").eq("id",id).maybeSingle();
