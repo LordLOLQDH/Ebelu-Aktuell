@@ -173,6 +173,8 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
  s=s.replace(/\x60([^\x60]+)\x60/g,(_,code)=>{const token="@@CODE"+codes.length+"@@";codes.push("<code>"+code+"</code>");return token});
  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>{const safe=safeURL(url);return safe?'<a href="'+safe+'" target="_blank" rel="noopener noreferrer">'+label+'</a>':label});
  s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>");
+ s=s.replace(/==([^=\n]+)==/g,"<mark>$1</mark>");
+ s=s.replace(/\[\^([^\]]+)\]/g,(_,id)=>'<sup class="md-footnote-ref">['+id+']</sup>');
  s=s.replace(/\*([^*\n]+)\*/g,"<em>$1</em>").replace(/_([^_\n]+)_/g,"<em>$1</em>");
  s=s.replace(/~~([^~]+)~~/g,"<del>$1</del>");
  s=s.replace(/@@CODE(\d+)@@/g,(_,i)=>codes[Number(i)]||"");return s}
