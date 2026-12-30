@@ -140,6 +140,22 @@ Deno.serve(async(req)=>{
   const ct=req.headers.get("Content-Type")||"";let body:Record<string,unknown>={};let form:FormData|null=null;
   if(ct.includes("multipart/form-data"))form=await req.formData();else body=await req.json();
   const action=String(form?.get("action")||body.action||"");
+  if(action==="member-self-register"){
+   if(!await limited("member-self-register",req))return json({error:"Zu viele Kontoerstellungen. Bitte versuche es später erneut."},429);
+   const name=String(body.name||"").trim().replace(/\\s+/g," "),username=String(body.username||"").trim(),password=String(body.password||"");
+   if(name.length<2||name.length>100||!/^[A-Za-z0-9._-]{3,32}$/.test(username)||password.length<12||password.length>128)return json({error:"Bitte prüfe Name, Benutzername und Passwort. Das Passwort muss mindestens 12 Zeichen haben."},400);
+   const {data:existing,error:lookupError}=await db.from("ebelu_user_accounts").select("id").eq("username_norm",username.toLowerCase()).maybeSingle();
+   if(lookupError)return json({error:"Benutzername konnte nicht geprüft werden."},500);
+   if(existing)return json({error:"Dieser Benutzername ist bereits vergeben. Bitte wähle einen anderen."},409);
+   const personId=crypto.randomUUID();
+   const {error:personError}=await db.from("ebelu_people").insert({id:personId,category:"member",name,role_title:"Mitglied",description:"",private_email:null,private_phone:null,sort_order:100,is_active:true,photo_path:null});
+   if(personError)return json({error:"Mitgliederprofil konnte nicht erstellt werden."},500);
+   const salt=code(),hash=await memberPasswordHash(password,salt);
+   const {data:account,error:accountError}=await db.from("ebelu_user_accounts").insert({username,password_salt:salt,password_hash:hash,role:"MITGLIED",person_id:personId,is_active:true,must_change_credentials:false}).select("id,username,role").single();
+   if(accountError){await db.from("ebelu_people").delete().eq("id",personId);return json({error:"Konto konnte nicht erstellt werden. Bitte prüfe den Benutzernamen und versuche es erneut."},409);}
+   await securityLog(account,"member_self_registered",req,true,{person_id:personId});
+   return json({success:true,username:account.username},201);
+  }
   if(action==="user-login"){
    if(!await limited("user-login",req))return json({error:"Zu viele Anmeldeversuche. Bitte warte kurz."},429);
    const username=String(body.username||"").trim(),password=String(body.password||"");
