@@ -499,7 +499,7 @@ Deno.serve(async(req)=>{
    const {data:accounts,error:accountError}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active").not("person_id","is",null);
    if(accountError)return json({error:"Mitgliederkonten konnten nicht geladen werden."},500);
    const accountMap=new Map((accounts||[]).map((a:Record<string,unknown>)=>[String(a.person_id),a]));
-   return json({people:(data||[]).map((p:Record<string,unknown>)=>{const linked=accountMap.get(String(p.id))||null,expectedRole=p.category==="teacher"?"LEHRER":p.category==="editor"?"ADMIN":"";return {...p,account_exists:!!linked,user_account:linked&&linked.role===expectedRole?linked:null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}})});
+   return json({people:(data||[]).map((p:Record<string,unknown>)=>{const linked=accountMap.get(String(p.id))||null,roleMatches=p.category==="teacher"?linked?.role==="LEHRER":p.category==="editor"?["ADMIN","SUPERADMIN"].includes(String(linked?.role||"")):p.category==="member"?linked?.role==="MITGLIED":false;return {...p,account_exists:!!linked,user_account:linked&&roleMatches?linked:null,photo_url:p.photo_path?db.storage.from("ebelu-people").getPublicUrl(String(p.photo_path)).data.publicUrl:null}})});
   }
   if(action==="admin-person-account-create"){
    const personId=String(body.person_id||"");
