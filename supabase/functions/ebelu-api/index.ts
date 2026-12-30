@@ -55,10 +55,11 @@ async function securityLog(account:Record<string,unknown>|null,event:string,req:
  try{await db.from("ebelu_security_logs").insert({user_id:account?.id||null,username_snapshot:account?.username||null,event_type:event,success,ip_hash:await sha(clientKey(req)),user_agent:(req.headers.get("user-agent")||"").slice(0,300),details});}catch(error){console.error("Security log write failed",String(error).slice(0,120));}
 }
 function roleCan(action:string,role:string){
- if(["admin-member-code","admin-member-account-status"].includes(action))return false;
  if(role==="SUPERADMIN")return true;
- if(role==="LEHRER")return ["teacher-issues-list","admin-team-applications","admin-people-list","admin-voucher-requests","admin-messages"].includes(action);
- if(role==="ADMIN")return action.startsWith("admin-")&&!["admin-member-code","admin-member-account-status"].includes(action);
+ if(role==="LEHRER")return ["admin-messages","admin-message-status"].includes(action);
+ if(role==="ADMIN")return action.startsWith("admin-")&&![
+  "admin-member-code","admin-member-account-status","admin-member-account-create","admin-person-account-create"
+ ].includes(action);
  return false;
 }
 async function notifySuperadmins(title:string,message:string){
@@ -177,7 +178,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="member-auth")return json({error:"Diese alte Anmeldung ist deaktiviert. Bitte nutze Benutzername und Passwort."},410);
 
-  if(["user-change-credentials","user-logout","user-data","member-data","member-idea-submit","user-message-read","member-preferences-save","member-bookmark-add","member-bookmark-remove"].includes(action)){
+  if(["user-change-credentials","user-profile-update","user-logout","user-data","member-data","member-idea-submit","user-message-read","member-preferences-save","member-bookmark-add","member-bookmark-remove"].includes(action)){
    const auth=await userSession(req);if(!auth)return json({error:"Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."},401);
    if(auth.account.must_change_credentials&&action!=="user-change-credentials"&&action!=="user-logout"&&action!=="user-data")return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
    if(action==="user-logout"){await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
@@ -189,12 +190,30 @@ Deno.serve(async(req)=>{
     const {error}=await db.from("ebelu_user_accounts").update({username,password_salt:salt,password_hash:hash,must_change_credentials:false,updated_at:new Date().toISOString()}).eq("id",auth.account.id);
     if(error)return json({error:"Zugangsdaten konnten nicht geändert werden."},500);await securityLog(auth.account,"credentials_changed",req,true);return json({success:true,username,role:auth.account.role,must_change_credentials:false});
    }
+   if(action==="user-profile-update"){
+    const name=String(body.display_name||"").trim().replace(/\\s+/g," ");
+    if(name.length<2||name.length>100)return json({error:"Der Anzeigename muss 2 bis 100 Zeichen lang sein."},400);
+    let personId=auth.account.person_id;
+    if(personId){
+     const {data:person,error}=await db.from("ebelu_people").update({name,updated_at:new Date().toISOString()}).eq("id",personId).select("id").maybeSingle();
+     if(error||!person)return json({error:"Anzeigename konnte nicht gespeichert werden."},500);
+    }else{
+     const category=auth.account.role==="LEHRER"?"teacher":auth.account.role==="MITGLIED"?"member":"editor";
+     const title=auth.account.role==="SUPERADMIN"?"Superadmin":auth.account.role==="ADMIN"?"Redaktion":auth.account.role==="LEHRER"?"Lehrkraft":"Mitglied";
+     personId=crypto.randomUUID();
+     const {error}=await db.from("ebelu_people").insert({id:personId,category,name,role_title:title,description:"",private_email:null,private_phone:null,sort_order:100,is_active:true,photo_path:null});
+     if(error)return json({error:"Öffentliches Profil konnte nicht erstellt werden."},500);
+     const {error:linkError}=await db.from("ebelu_user_accounts").update({person_id:personId,updated_at:new Date().toISOString()}).eq("id",auth.account.id);
+     if(linkError){await db.from("ebelu_people").delete().eq("id",personId);return json({error:"Profil konnte nicht mit dem Konto verknüpft werden."},500);}
+    }
+    await securityLog(auth.account,"display_name_changed",req,true,{person_id:personId});
+    return json({success:true,display_name:name});
+   }
    if(action==="user-message-read"){
     const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Nachricht."},400);
     const {data,error}=await db.from("ebelu_user_messages").update({is_read:true,read_at:new Date().toISOString()}).eq("id",id).eq("recipient_user_id",auth.account.id).select("id").maybeSingle();
     if(error||!data)return json({error:"Nachricht nicht gefunden."},404);return json({success:true});
    }
-   if(action==="member-bookmark-add"||action==="member-bookmark-remove")if(auth.account.role!=="MITGLIED")return json({error:"Nur Mitglieder können Lesezeichen verwalten."},403);
    if(action==="member-bookmark-add"){
     const issueId=String(body.issue_id||""),url=String(body.url||"").trim(),title=String(body.title||"").trim();
     if(issueId){if(!/^[0-9a-f-]{36}$/i.test(issueId))return json({error:"Ungültige Ausgabe."},400);const {data:issue}=await db.from("ebelu_issues").select("id,title,published").eq("id",issueId).maybeSingle();if(!issue||!issue.published)return json({error:"Diese Ausgabe ist nicht verfügbar."},404);const {data:old}=await db.from("ebelu_user_bookmarks").select("id").eq("user_id",auth.account.id).eq("issue_id",issueId).maybeSingle();if(old)return json({success:true,id:old.id});const {data,error}=await db.from("ebelu_user_bookmarks").insert({user_id:auth.account.id,issue_id:issueId,article_title:issue.title}).select("id").single();if(error)return json({error:"Lesezeichen konnte nicht gespeichert werden."},500);return json({success:true,id:data.id});}
@@ -204,12 +223,10 @@ Deno.serve(async(req)=>{
     const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültiges Lesezeichen."},400);const {error}=await db.from("ebelu_user_bookmarks").delete().eq("id",id).eq("user_id",auth.account.id);if(error)return json({error:"Lesezeichen konnte nicht entfernt werden."},500);return json({success:true});
    }
    if(action==="member-preferences-save"){
-    if(auth.account.role!=="MITGLIED")return json({error:"Nur Mitglieder können Interessen speichern."},403);
     const interests=Array.isArray(body.interests)?body.interests.map((x:unknown)=>String(x).trim()).filter((x:string)=>x.length>0&&x.length<=40).slice(0,20):[];
     const {error}=await db.from("ebelu_user_preferences").upsert({user_id:auth.account.id,interests,updated_at:new Date().toISOString()},{onConflict:"user_id"});
     if(error)return json({error:"Interessen konnten nicht gespeichert werden."},500);return json({success:true,interests});
    }
-   if(action==="member-idea-submit"&&auth.account.role!=="MITGLIED")return json({error:"Diese Funktion ist nur für Mitglieder verfügbar."},403);
    if(action==="member-idea-submit"){
     if(!await limited("member-idea",req))return json({error:"Zu viele Ideen in kurzer Zeit. Bitte warte kurz."},429);
     const title=String(body.title||"").trim(),details=String(body.details||"").trim();if(title.length<3||title.length>120||details.length>2000)return json({error:"Bitte prüfe Titel und Beschreibung."},400);
