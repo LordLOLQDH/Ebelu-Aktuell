@@ -606,3 +606,12 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .ebelu-ai-bubble.bot img{display:block;max-width:100%;height:auto;border-radius:8px;margin:.6em 0}
 .ebelu-ai-bubble.bot .md-footnotes{font-size:.88em;color:#53677a}
 .ebelu-ai-bubble.bot .md-footnote-ref{font-size:.78em;vertical-align:super}
+
+/* AI chat: reliable scrolling and closing on touch devices */
+.ebelu-ai-panel{min-height:0;overscroll-behavior:contain}
+.ebelu-ai-head,.ebelu-ai-notice,.ebelu-ai-form{flex:0 0 auto}
+.ebelu-ai-messages{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;min-width:0}
+.ebelu-ai-attachments{flex:0 0 auto;max-height:90px;overflow-x:auto;overflow-y:hidden}
+.ebelu-ai-close{flex:0 0 auto;min-width:42px;min-height:42px;display:grid;place-items:center;cursor:pointer;position:relative;z-index:2}
+.ebelu-ai-form{position:relative;z-index:2}
+@media(max-width:520px){.ebelu-ai-panel{top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));height:auto;max-height:none;min-height:0}.ebelu-ai-messages{overscroll-behavior:contain}}
