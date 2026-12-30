@@ -597,3 +597,12 @@ body.ebelu-ai-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 /* Admin handbook link uses the same appearance as the other toolbar controls. */
 .admin-toolbar .admin-docs-link{padding:8px 12px;font-size:12px;border-radius:9px;text-decoration:none;white-space:nowrap}
 
+
+/* Additional AI markdown elements */
+.ebelu-ai-bubble.bot mark{background:#fff0a8;color:inherit;padding:0 .16em;border-radius:3px}
+.ebelu-ai-bubble.bot .md-task-list{list-style:none;padding-left:0}
+.ebelu-ai-bubble.bot .md-task{display:flex;align-items:flex-start;gap:8px;margin:.25em 0}
+.ebelu-ai-bubble.bot .md-task input{margin:.28em 0 0;accent-color:#1769b2}
+.ebelu-ai-bubble.bot img{display:block;max-width:100%;height:auto;border-radius:8px;margin:.6em 0}
+.ebelu-ai-bubble.bot .md-footnotes{font-size:.88em;color:#53677a}
+.ebelu-ai-bubble.bot .md-footnote-ref{font-size:.78em;vertical-align:super}
