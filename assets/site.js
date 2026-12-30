@@ -93,7 +93,7 @@ function showCredentialOnly(){const toolbar=document.querySelector(".admin-toolb
 function showAdminPanels(){const toolbar=document.querySelector(".admin-toolbar"),tabs=document.querySelector(".admin-tabs");if(toolbar)toolbar.hidden=false;if(tabs)tabs.hidden=false;$("admin-stats").hidden=false;document.querySelectorAll(".admin-section").forEach(el=>el.hidden=false);$("admin-account-settings").hidden=false;$("own-user-messages").hidden=false}
 function applyRoleUi(){
  const role=adminUser?.role||"";document.body.dataset.role=role;
- $("own-user-messages").hidden=role==="SUPERADMIN";
+ $("own-user-messages").hidden=role==="SUPERADMIN"||role==="LEHRER";
  document.querySelectorAll(".superadmin-only").forEach(el=>el.hidden=role!=="SUPERADMIN");
  document.querySelectorAll("[data-admin-tab=member-access],[data-admin-panel=member-access]").forEach(el=>el.hidden=true);
  if(role==="LEHRER"){
