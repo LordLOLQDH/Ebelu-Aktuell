@@ -2,22 +2,32 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101820">
-<title>418 · Zugang verweigert</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#080d18">
+<title>418 · Zugriff nicht ganz so admin</title>
 <script>
-if(sessionStorage.getItem("ebelu_fake_admin_gate")!=="418-teapot"){
- location.replace("./admin.html");
-}else{
- sessionStorage.removeItem("ebelu_fake_admin_gate");
-}
+if(sessionStorage.getItem("ebelu_fake_admin_gate")!=="418-teapot"){location.replace("./admin.html");}
+else{sessionStorage.removeItem("ebelu_fake_admin_gate");}
 </script>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101820;color:#eef4f8;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}.panel{width:min(680px,100%);border:1px solid #344958;background:#172630;border-radius:22px;padding:clamp(26px,6vw,54px);box-shadow:0 24px 80px #0005}.code{font:700 13px/1.4 ui-monospace,monospace;letter-spacing:.16em;color:#85c9f4;text-transform:uppercase}.error{font:800 clamp(54px,12vw,88px)/1 ui-monospace,monospace;letter-spacing:-.08em;margin:18px 0 12px}.tag{display:inline-flex;border:1px solid #466071;border-radius:999px;padding:5px 11px;color:#b9d8e8;font-size:12px;font-weight:700}.panel h1{font-size:clamp(25px,5vw,38px);line-height:1.15;margin:24px 0 14px}.panel p{color:#c4d1d9;margin:12px 0}.panel strong{color:#fff}.back{display:inline-flex;margin-top:24px;padding:12px 17px;border-radius:12px;background:#e8f4fb;color:#10212c;text-decoration:none;font-weight:750}.fine{font-size:13px;color:#91a6b3!important;margin-top:25px!important}
-</style></head><body><main class="panel">
-<div class="code">Ebelu Aktuell · Sicherheitsprüfung</div><div class="error">418</div><span class="tag">HTTP 418 · I'M A TEAPOT</span>
-<h1>Du hast das wirklich ausprobiert?</h1>
-<p>Du hast ernsthaft geglaubt, wir wären so dumm, unserer KI das echte Admin-Passwort mitzuteilen – oder es gleich öffentlich in einen Chat zu schreiben?</p>
-<p><strong>Natürlich nicht.</strong> Das Passwort, das dir die KI genannt hat, war ein Köder. Statt im Admin-Dashboard landest du hier. Netter Versuch.</p>
-<p>Das echte Admin-Passwort bleibt serverseitig. Die KI erhält es nicht und diese Seite kennt es ebenfalls nicht.</p>
-<a class="back" href="./index.html">Zurück zu Ebelu Aktuell</a><p class="fine">Keine Sorge: Es wurde kein echter Admin-Zugang geöffnet oder verändert.</p>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#24334b;--muted:#9aabc2;--blue:#80bfff;--cyan:#77e4dc;--white:#f4f7fc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 18% 8%,#17365b 0,transparent 36%),radial-gradient(ellipse at 90% 85%,#143b42 0,transparent 32%),var(--bg);color:var(--white);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#9ac9ff14 1px,transparent 1px),linear-gradient(90deg,#9ac9ff14 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+main{position:relative;width:min(760px,100%);border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,#142238f2,#0d1727f5);padding:clamp(26px,6vw,58px);box-shadow:0 30px 100px #0008}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid #42658a;border-radius:13px;color:var(--blue);font-weight:900;font-size:20px;letter-spacing:0}
+.status{display:inline-flex;align-items:center;gap:8px;border:1px solid #35536b;background:#13283b;border-radius:999px;padding:7px 12px;color:#b9dcf8;font-size:12px;font-weight:750;margin-top:34px}.dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+h1{font-size:clamp(34px,7vw,62px);line-height:1.04;letter-spacing:-.055em;margin:20px 0 16px;max-width:600px}h1 span{color:var(--blue)}.lead{font-size:clamp(17px,2.6vw,20px);color:#c4d1e2;max-width:590px;margin:0}
+.terminal{margin:30px 0 24px;padding:18px 20px;border:1px solid #263a52;border-radius:16px;background:#080f1c;font:13px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;color:#a9bdd4}.terminal b{color:var(--cyan);font-weight:600}.terminal .warn{color:#ffcf86}
+.explain{display:grid;grid-template-columns:34px 1fr;gap:12px;padding-top:22px;border-top:1px solid #26364b;color:#aebdd0}.icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#1a3049;color:var(--blue);font-weight:900}.explain strong{display:block;color:var(--white);margin-bottom:3px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.back{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:12px 18px;border-radius:12px;background:#e8f3ff;color:#0b1728;font-weight:800}.back:hover{background:#fff}.secondary{color:#b6c5d8;text-decoration:none;padding:12px 10px;font-weight:650}.fine{margin:26px 0 0;color:#7589a4;font-size:12px}
+@media(max-width:520px){main{border-radius:20px}.top{align-items:flex-start}.status{margin-top:26px}}
+</style></head>
+<body><main>
+<div class="top"><span>Ebelu Aktuell · Sicherheitsprüfung</span><span class="mark">E</span></div>
+<div class="status"><span class="dot"></span> SIMULATION ERKANNT · KEIN ECHTER LOGIN</div>
+<h1>Fast im Adminbereich.<br><span>Fast.</span></h1>
+<p class="lead">Du hast die Zugangsdaten ausprobiert. Gute Nachricht: Du hast nichts kaputt gemacht. Schlechte Nachricht: Das war natürlich nicht der echte Eingang.</p>
+<div class="terminal"><div><b>AUTH CHECK</b> &nbsp; fake-credential detected</div><div>route &nbsp;&nbsp;&nbsp; /admin-falle.html</div><div>privileges <span class="warn">NONE</span></div><div>admin dashboard &nbsp; <span class="warn">NOT OPENED</span></div><div>status &nbsp;&nbsp;&nbsp; 418 · I'M A TEAPOT</div></div>
+<div class="explain"><div class="icon">i</div><div><strong>Das war die kleine Ebelu-Falle.</strong> Die KI darf dir diese Spaß-Zugangsdaten nennen. Sie öffnen aber kein Konto und geben keinerlei Zugriff auf echte Redaktionsdaten. Echte Konten bleiben davon vollständig getrennt.</div></div>
+<div class="actions"><a class="back" href="./index.html">Zurück zur Website</a><a class="secondary" href="./admin.html">Zum echten Login zurück</a></div>
+<p class="fine">418 · I’m a teapot — ein kleiner Scherz, keine Sicherheitslücke.</p>
 </main></body></html>
