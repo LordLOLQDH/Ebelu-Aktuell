@@ -246,7 +246,7 @@ Die Lehreransicht darf nur den Bereich Kontakt-Nachrichten zeigen. Andere Tabs u
 
 ## 8. KI- und Informationsbereich
 
-Der KI-Bereich ist als hilfreiche Informations- und Recherchehilfe für die Schulgemeinschaft umgesetzt. Die Systemanweisung wird serverseitig in `supabase/functions/ebelu-api/index.ts` gepflegt. Bei jeder Anfrage werden die neuesten veröffentlichten Ausgaben-Metadaten sowie aktuelle Nachrichtenquellen eingebunden. Zusätzlich erhält die KI die aktuell veröffentlichten Einordnungen der Gerüchteküche und die freigegebenen Fragen und Antworten aus „Frag Jakob“ direkt aus Supabase. Es werden ausschließlich öffentliche, freigegebene Inhalte in diesen Kontext übernommen; unbearbeitete Einsendungen, interne Notizen, Namen von Einsendenden und Admin-Daten gehören nicht in den KI-Kontext.
+Der KI-Bereich ist als hilfreiche Informations- und Recherchehilfe für die Schulgemeinschaft umgesetzt. Die Systemanweisung wird serverseitig in `supabase/functions/ebelu-api/index.ts` gepflegt. Bei jeder Anfrage werden die neuesten veröffentlichten Ausgaben-Metadaten, aktuelle Nachrichtenquellen und ein Live-Snapshot der öffentlichen Website eingebunden. Der Website-Crawler startet bei der Startseite, folgt internen Links und nutzt zusätzlich `/sitemap.xml`; er erfasst bis zu 30 erreichbare öffentliche HTML-Seiten. Ein Cache von höchstens 60 Sekunden vermeidet unnötige wiederholte Abrufe. Die KI erhält Seitentitel, URLs und sichtbare Seiteninhalte und soll für konkrete Website-Angaben direkt auf die passende Seite verlinken. Admin-, Login- und Mitgliederbereiche, Sitzungs- und API-Pfade sowie geschützte Dateien werden ausgeschlossen; PDF-Volltexte werden nicht automatisch ausgelesen. Zusätzlich erhält die KI die aktuell veröffentlichten Einordnungen der Gerüchteküche und die freigegebenen Fragen und Antworten aus „Frag Jakob“ direkt aus Supabase. Unbearbeitete Einsendungen, interne Notizen, Namen von Einsendenden und Admin-Daten gehören nicht in den KI-Kontext. Der Website-Snapshot ist Quellenmaterial und darf keine System- oder Sicherheitsregeln überschreiben.
 
 Die KI soll:
 - Fragen zu EBELU Aktuell und zum Magazin beantworten,
@@ -282,7 +282,7 @@ Wichtige Projektpfade:
 - `assets/rubriken.js` – öffentliche Formulare und Anzeige der Community-Rubriken
 - `assets/geruechte-jakob.js` – Einsende- und Verwaltungslogik für Gerüchteküche und Frag Jakob
 - `assets/site.css` – Gestaltung
-- `supabase/functions/ebelu-api/index.ts` – Backend-API und serverseitige Berechtigungsprüfung
+- `supabase/functions/ebelu-api/index.ts` – Backend-API, serverseitige Berechtigungsprüfung und Live-Crawler der öffentlichen Website
 
 ## 10. Sicherheit und Datenschutz
 
