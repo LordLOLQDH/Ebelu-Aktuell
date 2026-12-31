@@ -578,7 +578,7 @@ Deno.serve(async(req)=>{
    if(!isAnonymous&&(authorName.length<2||authorName.length>60))return json({error:"Bitte gib einen Namen ein oder wähle anonym."},400);
    const {error}=await db.from("ebelu_jakob_questions").insert({question,author_name:isAnonymous?null:authorName,is_anonymous:isAnonymous,is_confidential:isConfidential});
    if(error){console.error("Frag Jakob submit failed",error);return json({error:"Deine Frage konnte gerade nicht gespeichert werden."},503);}
-   await sendAdminPush("messages",isConfidential?"Vertrauliche Frage an Jakob":"Neue Frage an Jakob",isConfidential?"Eine vertrauliche Frage wartet auf die Lehrkraft.":"Eine neue Frage wartet auf Prüfung.","./admin.html");return json({success:true},201);
+   if(isConfidential){const {data:teachers}=await db.from("ebelu_user_accounts").select("id").eq("role","LEHRER").eq("is_active",true);const teacherIds=(teachers||[]).map((x:Record<string,unknown>)=>String(x.id));if(teacherIds.length)await sendAdminPush("messages","Vertrauliche Frage an Jakob","Eine vertrauliche Frage wartet auf dich.","./admin.html","","",teacherIds);}else{await sendAdminPush("messages","Neue Frage an Jakob","Eine neue Frage wartet auf Prüfung.","./admin.html");}return json({success:true},201);
   }
   if(action==="jakob-public-list"){
    const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,answer,author_name,is_anonymous,answered_at,published_at").eq("status","published").is("deleted_at",null).order("published_at",{ascending:false}).limit(12);
