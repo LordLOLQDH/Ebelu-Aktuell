@@ -332,10 +332,15 @@ Deno.serve(async(req)=>{
     return json({success:true});
    }
    if(action==="superadmin-send-message"){
-    const id=String(body.user_id||""),type=String(body.message_type||""),title=String(body.title||"").trim(),message=String(body.message||"").trim();
-    if(!/^[0-9a-f-]{36}$/i.test(id)||!["NOTE","WARNING","IMPORTANT"].includes(type)||title.length<1||title.length>120||message.length<1||message.length>4000)return json({error:"Nachricht prüfen."},400);
-    const {error}=await db.from("ebelu_user_messages").insert({recipient_user_id:id,sender_user_id:auth.account.id,message_type:type,title,message});if(error)return json({error:"Nachricht konnte nicht gesendet werden."},500);
-    await securityLog(auth.account,"message_sent",req,true,{target_user_id:id,message_type:type});return json({success:true});
+    const id=String(body.user_id||"").trim(),type=String(body.message_type||"").trim(),title=String(body.title||"").trim(),message=String(body.message||"").trim();
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!["NOTE","WARNING","IMPORTANT"].includes(type)||title.length<1||title.length>120||message.length<1||message.length>4000)return json({error:"Bitte Empfänger, Art, Titel und Nachricht prüfen."},400);
+    const {data:recipient,error:recipientError}=await db.from("ebelu_user_accounts").select("id,is_active").eq("id",id).maybeSingle();
+    if(recipientError){console.error("Message recipient lookup failed",{code:recipientError.code,message:recipientError.message});return json({error:"Empfängerkonto konnte nicht geprüft werden."},500);}
+    if(!recipient||!recipient.is_active)return json({error:"Das ausgewählte Empfängerkonto existiert nicht mehr oder ist gesperrt. Bitte Empfänger neu auswählen."},409);
+    const {data:created,error}=await db.from("ebelu_user_messages").insert({recipient_user_id:id,sender_user_id:auth.account.id,message_type:type,title,message}).select("id").single();
+    if(error){console.error("Direct message insert failed",{code:error.code,message:error.message,details:error.details,hint:error.hint,recipient_user_id:id,sender_user_id:auth.account.id});return json({error:"Datenbankfehler beim Senden ("+(error.code||"unbekannt")+"): "+String(error.message||"Bitte später erneut versuchen.").slice(0,180)},500);}
+    await securityLog(auth.account,"message_sent",req,true,{target_user_id:id,message_type:type,message_id:created.id});
+    return json({success:true,id:created.id});
    }
    if(action==="superadmin-security-logs"){
     const {data,error}=await db.from("ebelu_security_logs").select("id,user_id,username_snapshot,event_type,success,ip_hash,user_agent,details,created_at").order("created_at",{ascending:false}).limit(250);if(error)return json({error:"Sicherheitsprotokoll konnte nicht geladen werden."},500);return json({logs:data||[]});
