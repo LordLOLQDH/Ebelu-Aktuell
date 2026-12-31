@@ -371,3 +371,11 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Antworten speichern darf ausschließlich die Rolle `LEHRER` (leitende Lehrkraft Jakob Sommer).
 - Einsendende können eine Frage als vertraulich markieren. Diese Datensätze werden serverseitig nur an `LEHRER` ausgeliefert, sind für ADMIN/SUPERADMIN unsichtbar und können nicht veröffentlicht werden.
 - Die Vertraulichkeitsentscheidung wird in `ebelu_jakob_questions.is_confidential` gespeichert; die API filtert vertrauliche Fragen serverseitig.
+
+
+## Frag Jakob – Rollen und Vertraulichkeit
+
+- Normale Fragen sind im Adminbereich für ADMIN, SUPERADMIN und LEHRER lesbar.
+- Antworten speichern darf ausschließlich ein Konto mit Rolle `LEHRER` (leitende Lehrkraft Jakob Sommer).
+- Vertrauliche Fragen werden serverseitig nur an `LEHRER` ausgeliefert, sind für ADMIN/SUPERADMIN unsichtbar und können nicht veröffentlicht werden.
+- Die Einstellung wird in `ebelu_jakob_questions.is_confidential` gespeichert.
