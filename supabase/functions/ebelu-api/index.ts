@@ -60,7 +60,7 @@ function roleCan(action:string,role:string){
  if(role==="ADMIN")return [
   "admin-documents-sync",
   "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
-  "calendar-list","calendar-create","calendar-update","calendar-delete","chat-list","chat-send","chat-delete","frohe-admin-list","frohe-review",
+  "calendar-list","calendar-create","calendar-update","calendar-delete","chat-list","chat-send","chat-delete","frohe-admin-list","frohe-review","frohe-delete",
   "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe","admin-upload"
  ].includes(action);
  return false;
@@ -559,9 +559,16 @@ Deno.serve(async(req)=>{
    const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,author_name,is_anonymous,status,submitted_at,published_at").order("submitted_at",{ascending:false}).limit(300);
    if(error)return json({error:"Einsendungen konnten nicht geladen werden."},500);return json({submissions:data||[]});
   }
+  if(action==="frohe-delete"){
+   const id=String(body.id||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Einsendung."},400);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").delete().eq("id",id).select("id").maybeSingle();
+   if(error||!data)return json({error:"Einsendung konnte nicht gelöscht werden."},404);
+   return json({success:true});
+  }
   if(action==="frohe-review"){
    const id=String(body.id||""),status=String(body.status||"");
-   if(!/^[0-9a-f-]{36}$/i.test(id)||!["approved","rejected"].includes(status))return json({error:"Ungültige Freigabe."},400);
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!["approved","rejected","pending"].includes(status))return json({error:"Ungültige Freigabe."},400);
    const now=new Date().toISOString();
    const {data,error}=await db.from("ebelu_frohe_botschaften").update({status,reviewed_by:auth.account.id,reviewed_at:now,published_at:status==="approved"?now:null}).eq("id",id).select("id,status").maybeSingle();
    if(error||!data)return json({error:"Einsendung konnte nicht bearbeitet werden."},404);return json({success:true,status});
