@@ -382,3 +382,5 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 
 
 - Die leitende Lehrkraft (LEHRER) darf Frag-Jakob-Fragen entfernen. Entfernte Fragen werden über `deleted_at` markiert und von der Admin-Liste ausgeschlossen; sie bleiben als Soft-Delete nachvollziehbar.
+
+- Frag-Jakob-Fragen werden beim Entfernen endgültig aus der Datenbank gelöscht; es gibt keine wiederherstellbaren Soft-Deletes.
