@@ -184,6 +184,7 @@ Deno.serve(async(req)=>{
   if(["user-change-credentials","user-profile-update","user-logout","user-data","member-data","member-idea-submit","user-message-read","member-preferences-save","member-bookmark-add","member-bookmark-remove","chat-list","chat-send","chat-delete"].includes(action)){
    const auth=await userSession(req);if(!auth)return json({error:"Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."},401);
    if(auth.account.must_change_credentials&&action!=="user-change-credentials"&&action!=="user-logout"&&action!=="user-data")return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
+   if(action==="user-data")return json({user:{id:auth.account.id,username:auth.account.username,role:auth.account.role,must_change_credentials:auth.account.must_change_credentials,person_id:auth.account.person_id}});
    if(action==="user-logout"){await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
    if(action==="user-change-credentials"){
     const username=String(body.username||"").trim(),password=String(body.password||"");
