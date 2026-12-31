@@ -999,3 +999,24 @@ body.frohe-popup-open{overflow:hidden}
 .rubrik-result>p,.rubrik-answer>p{margin:8px 0 0;line-height:1.65;white-space:pre-wrap}
 .rubrik-question{font-weight:750}
 .rubrik-answer{margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+
+/* Gerüchteküche und Frag Jakob wieder kompakt – wie die vorherige Rubrikdarstellung */
+.rubrik-section{padding:42px 0}
+.rubrik-grid{grid-template-columns:minmax(0,1fr) minmax(250px,.72fr);gap:26px}
+.rubrik-intro h2{font-size:clamp(29px,3.4vw,38px);margin:7px 0 10px}
+.rubrik-intro>p{font-size:14px;line-height:1.6}
+.rubrik-form{gap:8px;padding:15px;border-radius:12px;box-shadow:0 4px 14px rgba(20,61,91,.045)}
+.rubrik-form h3{font-size:16px}
+.rubrik-form textarea{min-height:82px;padding:9px 10px;font-size:14px}
+.rubrik-form input:not([type=radio]){padding:9px 10px;font-size:14px}
+.rubrik-form small{font-size:10px}
+.rubrik-form button{padding:9px 15px;font-size:13px}
+.rubrik-list{gap:8px;margin-top:14px}
+.rubrik-result{padding:12px 14px;border-radius:10px}
+.rubrik-result>p,.rubrik-answer>p{font-size:13px;line-height:1.55}
+.rubrik-answer{margin-top:9px;padding-top:9px}
+@media(max-width:760px){
+ .rubrik-section{padding:34px 0}
+ .rubrik-grid{grid-template-columns:1fr;gap:17px}
+ .rubrik-form{padding:14px}
+}
