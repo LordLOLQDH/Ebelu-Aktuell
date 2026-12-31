@@ -667,8 +667,8 @@ Deno.serve(async(req)=>{
    const {data:existing,error:lookupError}=await db.from("ebelu_jakob_questions").select("is_confidential").eq("id",id).is("deleted_at",null).maybeSingle();
    if(lookupError||!existing)return json({error:"Frage nicht gefunden."},404);
    if(existing.is_confidential&&auth.account.role!=="LEHRER")return json({error:"Diese vertrauliche Frage darf nur von der Lehrkraft verwaltet werden."},403);
-   const {data,error}=await db.from("ebelu_jakob_questions").update({deleted_at:new Date().toISOString()}).eq("id",id).is("deleted_at",null).select("id").maybeSingle();
-   if(error||!data)return json({error:"Frage konnte nicht entfernt werden."},404);return json({success:true});
+   const {data,error}=await db.from("ebelu_jakob_questions").delete().eq("id",id).select("id").maybeSingle();
+   if(error||!data)return json({error:"Frage konnte nicht endgültig gelöscht werden."},404);return json({success:true,permanently_deleted:true});
   }
 
   if(action==="calendar-list"){
