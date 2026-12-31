@@ -61,7 +61,7 @@ function roleCan(action:string,role:string){
   "admin-documents-sync",
   "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
   "calendar-list","calendar-create","calendar-update","calendar-delete","chat-list","chat-send","chat-delete","frohe-admin-list","frohe-review","frohe-delete","frohe-restore","frohe-purge",
-  "geruechte-admin-list","geruechte-review","geruechte-delete","jakob-question-list","jakob-answer","jakob-review","jakob-delete",
+  "geruechte-admin-list","geruechte-review","geruechte-delete","jakob-question-list","jakob-review","jakob-delete",
   "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe","admin-upload"
  ].includes(action);
  return false;
@@ -638,27 +638,33 @@ Deno.serve(async(req)=>{
    if(error||!data)return json({error:"Einsendung konnte nicht entfernt werden."},404);return json({success:true});
   }
   if(action==="jakob-question-list"){
-   let query=db.from("ebelu_jakob_questions").select("id,question,author_name,is_anonymous,status,answer,answered_at,submitted_at,published_at").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
-   if(auth.account.role==="LEHRER")query=query.eq("status","pending");
+   let query=db.from("ebelu_jakob_questions").select("id,question,author_name,is_anonymous,is_confidential,status,answer,answered_at,submitted_at,published_at").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
+   if(auth.account.role!=="LEHRER")query=query.eq("is_confidential",false);
    const {data,error}=await query;if(error)return json({error:"Fragen konnten nicht geladen werden."},500);return json({items:data||[]});
   }
   if(action==="jakob-answer"){
    const id=String(body.id||""),answer=String(body.answer||"").trim();
+   if(auth.account.role!=="LEHRER")return json({error:"Nur die leitende Lehrkraft darf Fragen beantworten."},403);
    if(!/^[0-9a-f-]{36}$/i.test(id)||answer.length<2||answer.length>4000)return json({error:"Bitte gib eine Antwort mit 2 bis 4.000 Zeichen ein."},400);
    const {data,error}=await db.from("ebelu_jakob_questions").update({answer,status:"answered",answered_by:auth.account.id,answered_at:new Date().toISOString(),published_at:null}).eq("id",id).in("status",["pending","answered"]).is("deleted_at",null).select("id").maybeSingle();
    if(error||!data)return json({error:"Antwort konnte nicht gespeichert werden. Die Frage ist möglicherweise nicht mehr offen."},409);return json({success:true,message:"Antwort gespeichert und zur redaktionellen Freigabe vorgelegt."});
   }
   if(action==="jakob-review"){
    const id=String(body.id||""),status=String(body.status||"");
+   if(auth.account.role==="LEHRER")return json({error:"Die Lehrkraft beantwortet Fragen; die redaktionelle Veröffentlichung verwaltet das Admin-Team."},403);
    if(!/^[0-9a-f-]{36}$/i.test(id)||!["published","rejected","pending"].includes(status))return json({error:"Ungültige Freigabe."},400);
-   const {data:row,error:readError}=await db.from("ebelu_jakob_questions").select("answer").eq("id",id).is("deleted_at",null).maybeSingle();
+   const {data:row,error:readError}=await db.from("ebelu_jakob_questions").select("answer,is_confidential").eq("id",id).is("deleted_at",null).maybeSingle();
    if(readError||!row)return json({error:"Frage nicht gefunden."},404);
+   if(row.is_confidential)return json({error:"Vertrauliche Fragen dürfen nicht veröffentlicht werden."},403);
    if(status==="published"&&String(row.answer||"").trim().length<2)return json({error:"Vor der Veröffentlichung braucht die Frage eine Antwort."},400);
    const now=new Date().toISOString(),{data,error}=await db.from("ebelu_jakob_questions").update({status,reviewed_by:auth.account.id,reviewed_at:now,published_at:status==="published"?now:null}).eq("id",id).select("id,status").maybeSingle();
    if(error||!data)return json({error:"Frage konnte nicht freigegeben werden."},404);return json({success:true,status});
   }
   if(action==="jakob-delete"){
    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Frage."},400);
+   const {data:existing,error:lookupError}=await db.from("ebelu_jakob_questions").select("is_confidential").eq("id",id).is("deleted_at",null).maybeSingle();
+   if(lookupError||!existing)return json({error:"Frage nicht gefunden."},404);
+   if(existing.is_confidential&&auth.account.role!=="LEHRER")return json({error:"Diese vertrauliche Frage darf nur von der Lehrkraft verwaltet werden."},403);
    const {data,error}=await db.from("ebelu_jakob_questions").update({deleted_at:new Date().toISOString()}).eq("id",id).is("deleted_at",null).select("id").maybeSingle();
    if(error||!data)return json({error:"Frage konnte nicht entfernt werden."},404);return json({success:true});
   }
