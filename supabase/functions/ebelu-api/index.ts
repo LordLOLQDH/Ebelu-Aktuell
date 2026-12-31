@@ -57,8 +57,15 @@ async function securityLog(account:Record<string,unknown>|null,event:string,req:
 function roleCan(action:string,role:string){
  if(role==="SUPERADMIN")return true;
  if(role==="LEHRER")return ["admin-messages","admin-message-status"].includes(action);
- if(role==="ADMIN")return action.startsWith("admin-")&&![
-  "admin-member-code","admin-member-account-status","admin-member-account-create","admin-person-account-create"
+ if(role==="ADMIN")return [
+  "admin-documents-sync",
+  "admin-issue-code","admin-issue-code-delete","admin-issue-code-status","admin-issue-delete","admin-issue-update",
+  "admin-list","admin-message-delete","admin-message-status","admin-messages",
+  "admin-people-list","admin-person-delete","admin-person-save","admin-publish",
+  "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe",
+  "admin-team-application-delete","admin-team-application-process","admin-team-applications","admin-upload",
+  "admin-voucher","admin-voucher-delete","admin-voucher-request-delete","admin-voucher-request-process",
+  "admin-voucher-requests","admin-voucher-revoke","admin-voucher-update"
  ].includes(action);
  return false;
 }
