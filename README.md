@@ -379,3 +379,6 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Antworten speichern darf ausschließlich ein Konto mit Rolle `LEHRER` (leitende Lehrkraft Jakob Sommer).
 - Vertrauliche Fragen werden serverseitig nur an `LEHRER` ausgeliefert, sind für ADMIN/SUPERADMIN unsichtbar und können nicht veröffentlicht werden.
 - Die Einstellung wird in `ebelu_jakob_questions.is_confidential` gespeichert.
+
+
+- Die leitende Lehrkraft (LEHRER) darf Frag-Jakob-Fragen entfernen. Entfernte Fragen werden über `deleted_at` markiert und von der Admin-Liste ausgeschlossen; sie bleiben als Soft-Delete nachvollziehbar.
