@@ -494,9 +494,10 @@ Deno.serve(async(req)=>{
   }
   if(action==="frohe-submit"){
    if(!await limited("frohe-botschaft",req))return json({error:"Bitte warte kurz, bevor du einen weiteren Satz einsendest."},429);
-   const sentence=String(body.sentence||"").trim().replace(/\s+/g," ");
+   const sentence=String(body.sentence||"").trim().replace(/\s+/g," "),isAnonymous=body.is_anonymous===true,authorName=String(body.author_name||"").trim();
    if(sentence.length<2||sentence.length>240)return json({error:"Dein Satz muss zwischen 2 und 240 Zeichen lang sein."},400);
-   const {error}=await db.from("ebelu_frohe_botschaften").insert({sentence,author_name:body.is_anonymous===true?null:String(body.author_name||"").trim().slice(0,60)||null,is_anonymous:body.is_anonymous===true,ip_hash:await sha(clientKey(req))});
+   if(!isAnonymous&&(authorName.length<2||authorName.length>60))return json({error:"Bitte gib einen Namen mit 2 bis 60 Zeichen ein oder wähle anonym."},400);
+   const {error}=await db.from("ebelu_frohe_botschaften").insert({sentence,author_name:isAnonymous?null:authorName,is_anonymous:isAnonymous,ip_hash:await sha(clientKey(req))});
    if(error)return json({error:"Dein Satz konnte gerade nicht gespeichert werden."},503);
    await sendAdminPush("messages","Neue Frohe Botschaft","Ein neuer Satz wartet auf redaktionelle Prüfung.","./admin.html");
    return json({success:true,message:"Danke! Dein Satz wurde an die Redaktion gesendet und wird vor einer möglichen Veröffentlichung geprüft."},201);
