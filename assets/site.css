@@ -991,3 +991,11 @@ body.frohe-popup-open{overflow:hidden}
 .feature-admin-actions button{font:inherit}
 .feature-admin-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:850;color:var(--blue)}
 .feature-admin-card .feature-admin-answer{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;line-height:1.55}
+
+/* Public result cards for Gerüchteküche and Frag Jakob */
+.rubrik-list{display:grid;gap:12px;margin-top:24px}
+.rubrik-result{padding:17px 19px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.rubrik-result-label{display:block;color:var(--blue);font-size:10px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}
+.rubrik-result>p,.rubrik-answer>p{margin:8px 0 0;line-height:1.65;white-space:pre-wrap}
+.rubrik-question{font-weight:750}
+.rubrik-answer{margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
