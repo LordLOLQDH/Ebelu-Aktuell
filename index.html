@@ -38,8 +38,8 @@ form.addEventListener("submit",async e=>{e.preventDefault();if(!form.reportValid
 button.disabled=true;feedback.textContent="Deine Botschaft wird an die Redaktion gesendet …";
 try{
 const payload={sentence:input.value.trim(),author_name:authorName,is_anonymous:!named};
-const mailForm=new FormData();mailForm.append("sentence",payload.sentence);mailForm.append("Veröffentlichung",named?"Mit Namen":"Anonym");mailForm.append("Name",named?authorName:"Anonym");mailForm.append("_subject","Neue Frohe Botschaft – Ebelu Aktuell");mailForm.append("_template","table");mailForm.append("_captcha","false");
-const mailResponse=await fetch("https://formsubmit.co/ajax/ebelu-aktuell@gmx.net",{method:"POST",body:mailForm});const mailData=await mailResponse.json();if(!mailResponse.ok||mailData.success!==true)throw new Error(mailData.message||"FormSubmit konnte die E-Mail nicht senden.");
+const mailForm=new FormData();mailForm.append("sentence",payload.sentence);mailForm.append("Veröffentlichung",named?"Mit Namen":"Anonym");mailForm.append("Name",named?authorName:"Anonym");mailForm.append("_subject","Neue Frohe Botschaft – Ebelu Aktuell");mailForm.append("_template","table");
+const mailResponse=await fetch("https://formsubmit.co/ajax/ebelu-aktuell@gmx.net",{method:"POST",headers:{Accept:"application/json"},body:mailForm});const mailData=await mailResponse.json();if(!mailResponse.ok||mailData.success!==true)throw new Error(mailData.message||"FormSubmit konnte die E-Mail nicht senden.");
 const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify({action:"frohe-submit",...payload}),cache:"no-store"});const data=await r.json();if(!r.ok)throw new Error(data.error||"Die Einsendung konnte nicht für die Prüfung gespeichert werden.");
 form.reset();nameWrap.hidden=true;nameInput.required=false;feedback.textContent="Danke! Deine Botschaft ist bei der Redaktion angekommen und wird vor einer Veröffentlichung geprüft.";
 }catch(err){feedback.textContent=err.message||"Verbindung fehlgeschlagen. Bitte versuche es später erneut."}finally{button.disabled=false}
