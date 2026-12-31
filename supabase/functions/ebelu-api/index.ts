@@ -239,7 +239,11 @@ Deno.serve(async(req)=>{
     if(!await limited("member-idea",req))return json({error:"Zu viele Ideen in kurzer Zeit. Bitte warte kurz."},429);
     const title=String(body.title||"").trim(),details=String(body.details||"").trim();if(title.length<3||title.length>120||details.length>2000)return json({error:"Bitte prüfe Titel und Beschreibung."},400);
     const {data:idea,error}=await db.from("ebelu_user_ideas").insert({author_id:auth.account.id,title,details}).select("id,title,details,status,created_at").single();
-    if(error)return json({error:"Idee konnte nicht gespeichert werden."},500);return json({success:true,idea});
+    if(error){console.error("Member idea insert failed",JSON.stringify({code:error.code,message:error.message,details:error.details,hint:error.hint}));return json({error:"Die Idee konnte gerade nicht in der Datenbank gespeichert werden. Bitte versuche es erneut."},500);}
+    const mailBody={name:String(auth.account.username||"Mitglied"),username:auth.account.username,role:auth.account.role,idea:title,details:details||"Keine zusätzlichen Notizen",_subject:"Neue Idee im Ebelu-Aktuell-Mitgliederbereich",_template:"table",_captcha:"false"};
+    let emailSent=false;
+    try{const mailResponse=await fetch("https://formsubmit.co/ajax/ebelu-aktuell@gmx.net",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(mailBody),signal:AbortSignal.timeout(12000)});const mailResult=await mailResponse.json().catch(()=>({}));emailSent=mailResponse.ok&&String(mailResult.success||"").toLowerCase()!=="false";if(!emailSent)console.error("FormSubmit idea delivery failed",mailResponse.status,JSON.stringify(mailResult).slice(0,500));}catch(mailError){console.error("FormSubmit idea delivery error",String(mailError).slice(0,300));}
+    return json({success:true,idea,email_sent:emailSent,email_warning:emailSent?null:"Die Idee wurde gespeichert, aber die E-Mail-Benachrichtigung konnte gerade nicht gesendet werden."});
    }
    const {data:person}=auth.account.person_id?await db.from("ebelu_people").select("id,name,category,role_title,description,photo_path").eq("id",auth.account.person_id).maybeSingle():{data:null};
    const [{data:messages},{data:ideas},{data:prefs},{data:bookmarks}]=await Promise.all([
