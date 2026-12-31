@@ -504,7 +504,7 @@ Deno.serve(async(req)=>{
    await sendAdminPush("messages","Neue Einsendung: Gerüchteküche","Ein Beitrag wartet auf redaktionelle Prüfung.","./admin.html");return json({success:true},201);
   }
   if(action==="geruechte-public-list"){
-   const {data,error}=await db.from("ebelu_geruechte").select("id,text,status,editorial_note,published_at").in("status",["true","false","unconfirmed"]).is("deleted_at",null).order("published_at",{ascending:false}).limit(6);
+   const {data,error}=await db.from("ebelu_geruechte").select("id,text,status,published_at").in("status",["true","false","unconfirmed"]).is("deleted_at",null).order("published_at",{ascending:false}).limit(6);
    if(error)return json({items:[]});return json({items:data||[]});
   }
   if(action==="jakob-submit"){
@@ -581,7 +581,7 @@ Deno.serve(async(req)=>{
   if(action==="jakob-answer"){
    const id=String(body.id||""),answer=String(body.answer||"").trim();
    if(!/^[0-9a-f-]{36}$/i.test(id)||answer.length<2||answer.length>4000)return json({error:"Bitte gib eine Antwort mit 2 bis 4.000 Zeichen ein."},400);
-   const {data,error}=await db.from("ebelu_jakob_questions").update({answer,status:"answered",answered_by:auth.account.id,answered_at:new Date().toISOString(),published_at:null}).eq("id",id).eq("status","pending").is("deleted_at",null).select("id").maybeSingle();
+   const {data,error}=await db.from("ebelu_jakob_questions").update({answer,status:"answered",answered_by:auth.account.id,answered_at:new Date().toISOString(),published_at:null}).eq("id",id).in("status",["pending","answered"]).is("deleted_at",null).select("id").maybeSingle();
    if(error||!data)return json({error:"Antwort konnte nicht gespeichert werden. Die Frage ist möglicherweise nicht mehr offen."},409);return json({success:true,message:"Antwort gespeichert und zur redaktionellen Freigabe vorgelegt."});
   }
   if(action==="jakob-review"){
