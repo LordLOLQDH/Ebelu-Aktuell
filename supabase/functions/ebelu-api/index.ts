@@ -588,7 +588,7 @@ Deno.serve(async(req)=>{
   if(action==="jakob-public-list"){
    const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,answer,author_name,is_anonymous,is_confidential,allow_publication,publish_anonymously,answered_at,published_at").eq("status","published").is("deleted_at",null).order("published_at",{ascending:false}).limit(12);
    if(error)return json({items:[]});
-   const items=(data||[]).filter((x:Record<string,unknown>)=>x.is_confidential!==true||x.allow_publication===true).map((x:Record<string,unknown>)=>{const anonymous=x.is_confidential===true?x.publish_anonymously!==false:x.is_anonymous===true;return {id:x.id,question:x.question,answer:x.answer,author_name:anonymous?null:x.author_name,is_anonymous:anonymous,answered_at:x.answered_at,published_at:x.published_at};});
+   const items=(data||[]).filter((x:Record<string,unknown>)=>x.is_confidential!==true||x.allow_publication===true).map((x:Record<string,unknown>)=>{const showAuthor=x.is_confidential===true&&x.allow_publication===true&&x.publish_anonymously===false;return {id:x.id,question:x.question,answer:x.answer,author_name:showAuthor?x.author_name:null,is_anonymous:!showAuthor,answered_at:x.answered_at,published_at:x.published_at};});
    return json({items});
   }
 
