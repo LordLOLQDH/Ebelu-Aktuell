@@ -56,7 +56,7 @@ async function securityLog(account:Record<string,unknown>|null,event:string,req:
 }
 function roleCan(action:string,role:string){
  if(role==="SUPERADMIN")return true;
- if(role==="LEHRER")return ["admin-messages","admin-message-status","jakob-question-list","jakob-answer","jakob-delete"].includes(action);
+ if(role==="LEHRER")return ["admin-messages","admin-message-status","jakob-question-list","jakob-answer","jakob-review","jakob-delete"].includes(action);
  if(role==="ADMIN")return [
   "admin-documents-sync",
   "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
@@ -573,16 +573,23 @@ Deno.serve(async(req)=>{
   }
   if(action==="jakob-submit"){
    if(!await limited("jakob-submit",req))return json({error:"Bitte warte kurz, bevor du eine weitere Frage einsendest."},429);
-   const question=String(body.question||"").trim().replace(/\s+/g," "),isAnonymous=body.is_anonymous===true,authorName=String(body.author_name||"").trim(),isConfidential=body.is_confidential===true;
+   const question=String(body.question||"").trim().replace(/\s+/g," "),authorName=String(body.author_name||"").trim(),isConfidential=body.is_confidential===true;
+   const contactEmail=String(body.contact_email||"").trim().toLowerCase(),contactPhone=String(body.contact_phone||"").trim();
+   const allowPublication=isConfidential&&body.allow_publication===true,publishAnonymously=allowPublication?body.publish_anonymously!==false:true;
    if(question.length<5||question.length>1200)return json({error:"Bitte schreibe zwischen 5 und 1.200 Zeichen."},400);
-   if(!isAnonymous&&(authorName.length<2||authorName.length>60))return json({error:"Bitte gib einen Namen ein oder wähle anonym."},400);
-   const {error}=await db.from("ebelu_jakob_questions").insert({question,author_name:isAnonymous?null:authorName,is_anonymous:isAnonymous,is_confidential:isConfidential});
+   if(authorName.length<2||authorName.length>60)return json({error:"Bitte gib deinen Namen mit 2 bis 60 Zeichen ein."},400);
+   if(isConfidential&&!contactEmail&&!contactPhone)return json({error:"Bei einer vertraulichen Frage musst du eine E-Mail-Adresse oder Telefonnummer angeben."},400);
+   if(contactEmail&&(!/^\S+@\S+\.\S+$/.test(contactEmail)||contactEmail.length>254))return json({error:"Bitte prüfe deine E-Mail-Adresse."},400);
+   if(contactPhone.length>40)return json({error:"Die Telefonnummer ist zu lang."},400);
+   const {error}=await db.from("ebelu_jakob_questions").insert({question,author_name:authorName,is_anonymous:false,is_confidential:isConfidential,contact_email:isConfidential?(contactEmail||null):null,contact_phone:isConfidential?(contactPhone||null):null,allow_publication:allowPublication,publish_anonymously:publishAnonymously});
    if(error){console.error("Frag Jakob submit failed",error);return json({error:"Deine Frage konnte gerade nicht gespeichert werden."},503);}
-   if(isConfidential){const {data:teachers}=await db.from("ebelu_user_accounts").select("id").eq("role","LEHRER").eq("is_active",true);const teacherIds=(teachers||[]).map((x:Record<string,unknown>)=>String(x.id));if(teacherIds.length)await sendAdminPush("messages","Vertrauliche Frage an Jakob","Eine vertrauliche Frage wartet auf dich.","./admin.html","","",teacherIds);}else{await sendAdminPush("messages","Neue Frage an Jakob","Eine neue Frage wartet auf Prüfung.","./admin.html");}return json({success:true},201);
+   if(isConfidential){const {data:teachers}=await db.from("ebelu_user_accounts").select("id").eq("role","LEHRER").eq("is_active",true);const teacherIds=(teachers||[]).map((x:Record<string,unknown>)=>String(x.id));if(teacherIds.length)await sendAdminPush("messages","Vertrauliche Frage an Jakob","Eine vertrauliche Frage wartet auf dich.","./admin.html","","",teacherIds);}else{await sendAdminPush("messages","Neue Frage an Jakob","Eine neue Frage wartet auf Prüfung.","./admin.html");}return json({success:true,message:"Danke! Deine Frage wurde sicher übermittelt."},201);
   }
   if(action==="jakob-public-list"){
-   const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,answer,author_name,is_anonymous,answered_at,published_at").eq("status","published").is("deleted_at",null).order("published_at",{ascending:false}).limit(12);
-   if(error)return json({items:[]});return json({items:data||[]});
+   const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,answer,author_name,is_anonymous,is_confidential,allow_publication,publish_anonymously,answered_at,published_at").eq("status","published").is("deleted_at",null).order("published_at",{ascending:false}).limit(12);
+   if(error)return json({items:[]});
+   const items=(data||[]).filter((x:Record<string,unknown>)=>x.is_confidential!==true||x.allow_publication===true).map((x:Record<string,unknown>)=>{const anonymous=x.is_confidential===true?x.publish_anonymously!==false:x.is_anonymous===true;return {id:x.id,question:x.question,answer:x.answer,author_name:anonymous?null:x.author_name,is_anonymous:anonymous,answered_at:x.answered_at,published_at:x.published_at};});
+   return json({items});
   }
 
   if(action==="frohe-submit"){
@@ -639,9 +646,9 @@ Deno.serve(async(req)=>{
   }
   if(action==="jakob-question-list"){
    const isTeacher=String(auth.account.role||"").trim().toUpperCase()==="LEHRER";
-   const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,author_name,is_anonymous,is_confidential,status,answer,answered_at,submitted_at,published_at").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
+   const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,author_name,is_anonymous,is_confidential,status,answer,answered_at,submitted_at,published_at,contact_email,contact_phone,allow_publication,publish_anonymously").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
    if(error)return json({error:"Fragen konnten nicht geladen werden."},500);
-   const items=(data||[]).filter((item:Record<string,unknown>)=>isTeacher||item.is_confidential!==true);
+   const items=(data||[]).filter((item:Record<string,unknown>)=>isTeacher||item.is_confidential!==true).map((item:Record<string,unknown>)=>isTeacher?item:{...item,contact_email:null,contact_phone:null});
    return json({items});
   }
   if(action==="jakob-answer"){
@@ -652,12 +659,12 @@ Deno.serve(async(req)=>{
    if(error||!data)return json({error:"Antwort konnte nicht gespeichert werden. Die Frage ist möglicherweise nicht mehr offen."},409);return json({success:true,message:"Antwort gespeichert und zur redaktionellen Freigabe vorgelegt."});
   }
   if(action==="jakob-review"){
-   const id=String(body.id||""),status=String(body.status||"");
-   if(auth.account.role==="LEHRER")return json({error:"Die Lehrkraft beantwortet Fragen; die redaktionelle Veröffentlichung verwaltet das Admin-Team."},403);
+   const id=String(body.id||""),status=String(body.status||""),isTeacher=String(auth.account.role||"").trim().toUpperCase()==="LEHRER";
    if(!/^[0-9a-f-]{36}$/i.test(id)||!["published","rejected","pending"].includes(status))return json({error:"Ungültige Freigabe."},400);
-   const {data:row,error:readError}=await db.from("ebelu_jakob_questions").select("answer,is_confidential").eq("id",id).is("deleted_at",null).maybeSingle();
+   const {data:row,error:readError}=await db.from("ebelu_jakob_questions").select("answer,is_confidential,allow_publication").eq("id",id).is("deleted_at",null).maybeSingle();
    if(readError||!row)return json({error:"Frage nicht gefunden."},404);
-   if(row.is_confidential)return json({error:"Vertrauliche Fragen dürfen nicht veröffentlicht werden."},403);
+   if(row.is_confidential===true){if(!isTeacher)return json({error:"Vertrauliche Fragen darf nur die leitende Lehrkraft verwalten."},403);if(status==="published"&&row.allow_publication!==true)return json({error:"Für diese Frage liegt keine Veröffentlichungserlaubnis vor."},403);}
+   else if(isTeacher)return json({error:"Die Veröffentlichung nicht vertraulicher Fragen verwaltet das Admin-Team."},403);
    if(status==="published"&&String(row.answer||"").trim().length<2)return json({error:"Vor der Veröffentlichung braucht die Frage eine Antwort."},400);
    const now=new Date().toISOString(),{data,error}=await db.from("ebelu_jakob_questions").update({status,reviewed_by:auth.account.id,reviewed_at:now,published_at:status==="published"?now:null}).eq("id",id).select("id,status").maybeSingle();
    if(error||!data)return json({error:"Frage konnte nicht freigegeben werden."},404);return json({success:true,status});
