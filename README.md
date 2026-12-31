@@ -90,6 +90,7 @@ LEHRER ist die Rolle für Lehrkräfte, die auf der öffentlichen Teamseite als L
 Darf:
 - Nachrichten aus dem öffentlichen Formular `/kontakt.html` sehen,
 - Kontakt-Nachrichten als gelesen markieren oder schließen,
+- im Bereich „Frag Jakob“ ausschließlich offene, noch nicht beantwortete Schülerfragen sehen und Antworten einreichen,
 - den eigenen öffentlichen Anzeigenamen ändern,
 - den eigenen Benutzernamen und das eigene Passwort ändern,
 - den öffentlichen Mitgliederbereich nutzen.
@@ -100,6 +101,8 @@ Darf ausdrücklich nicht:
 - Team- oder Mitgliederkonten verwalten,
 - andere Benutzerkonten oder deren Daten sehen,
 - Team-Bewerbungen verwalten,
+- Gerüchteküchen-Einsendungen redaktionell einstufen oder veröffentlichen,
+- Antworten bei „Frag Jakob“ selbst freigeben oder veröffentlichen,
 - Sicherheitsprotokolle, IP-Verläufe oder Sitzungen anderer Personen einsehen,
 - interne Systemmitteilungen an andere Konten versenden,
 - sonstige Admin- oder Superadmin-Funktionen ausführen.
@@ -320,7 +323,6 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Lehrerzugriff auf Kontakt-Nachrichten und deren Status.
 - Lehrkräfte sehen bei „Frag Jakob“ nur offene, noch nicht beantwortete Fragen und können Antworten einreichen. Sie können keine Antworten selbst veröffentlichen.
 - ADMIN und SUPERADMIN verwalten Gerüchteküchen-Einsendungen und prüfen bzw. veröffentlichen Antworten von Jakob.
-- Lehrerzugriff auf offene Fragen aus „Frag Jakob“ und die Möglichkeit, Antworten einzureichen; die Veröffentlichung bleibt der Redaktion vorbehalten.
 - Öffentlicher Mitgliederbereich mit Profil, Interessen, Empfehlungen, Lesezeichen, Mitteilungen und Ideen.
 - Trennung der Listen für Team/Lehrkräfte und normale Mitglieder in der Adminoberfläche.
 - Team-, Lehrkräfte- und Mitgliederprofile.
@@ -335,7 +337,7 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 ### Weiter zu prüfen und zu vervollständigen
 - Vollständige Browsertests mit je einem Konto aller vier Rollen.
 - Nachweis, dass ADMIN, LEHRER und MITGLIED fremde Konten auch über direkte API-Aufrufe nicht sehen können.
-- Nachweis, dass LEHRER ausschließlich Kontakt-Nachrichten und die eigenen Kontoeinstellungen nutzen kann.
+- Nachweis, dass LEHRER ausschließlich Kontakt-Nachrichten, offene „Frag Jakob“-Fragen und die eigenen Kontoeinstellungen nutzen kann.
 - Ende-zu-Ende-Test der Profilverknüpfung zwischen Team/Lehrkräften und Benutzerkonto.
 - Sicherstellen, dass bestehende Konten korrekt den Profilen und Rollen zugeordnet sind.
 - Vollständige Prüfung aller Adminaktionen gegen die Rollenmatrix.
