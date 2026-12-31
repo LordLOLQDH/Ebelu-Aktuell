@@ -80,7 +80,7 @@
  if(!token){status.textContent="Keine aktive Admin-Sitzung gefunden. Bitte zuerst anmelden.";return;}
  fetch("https://eopvkwhcgznvubesaszv.supabase.co/functions/v1/ebelu-api",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":"sb_publishable_d3hVgDqwTuB63BtfumPwoQ_ngy2ig_c","Authorization":"Bearer sb_publishable_d3hVgDqwTuB63BtfumPwoQ_ngy2ig_c","x-ebelu-user-session":token},body:JSON.stringify({action:"user-data"})})
  .then(async response=>({ok:response.ok,data:await response.json()}))
- .then(({ok,data})=>{if(!ok||data.error||!data.user||!["SUPERADMIN","ADMIN","LEHRER"].includes(data.user.role)){localStorage.removeItem("ebelu_admin_session");status.textContent="Die Admin-Sitzung ist ungültig oder abgelaufen. Bitte erneut anmelden.";return;}gate.hidden=true;content.hidden=false;})
+ .then(({ok,data})=>{if(!ok||data.error||!data.user||!["SUPERADMIN","ADMIN"].includes(data.user.role)){localStorage.removeItem("ebelu_admin_session");status.textContent="Die Admin-Sitzung ist ungültig oder abgelaufen. Bitte erneut anmelden.";return;}gate.hidden=true;content.hidden=false;})
  .catch(()=>{status.textContent="Die Berechtigung konnte nicht geprüft werden. Bitte später erneut versuchen.";});
 })();
 </script>
