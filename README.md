@@ -363,3 +363,11 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 ---
 
 **Leitlinie:** EBELU Aktuell soll eine verlässliche, sichere und übersichtliche Plattform für Magazin, Redaktion, Lehrkräfte und Mitglieder sein. Öffentliche Profile, persönliche Konten und administrative Berechtigungen müssen klar getrennt bleiben.
+
+
+## Frag Jakob – Rollen und Vertraulichkeit
+
+- Normale Fragen sind im Adminbereich für ADMIN, SUPERADMIN und LEHRER lesbar.
+- Antworten speichern darf ausschließlich die Rolle `LEHRER` (leitende Lehrkraft Jakob Sommer).
+- Einsendende können eine Frage als vertraulich markieren. Diese Datensätze werden serverseitig nur an `LEHRER` ausgeliefert, sind für ADMIN/SUPERADMIN unsichtbar und können nicht veröffentlicht werden.
+- Die Vertraulichkeitsentscheidung wird in `ebelu_jakob_questions.is_confidential` gespeichert; die API filtert vertrauliche Fragen serverseitig.
