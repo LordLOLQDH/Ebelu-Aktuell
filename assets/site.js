@@ -235,6 +235,7 @@ async function loadAdmin(){
  $("admin-last-updated").textContent=(problems.length?"Teilweise geladen · ":"") +"Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
  if(adminUser?.role!=="LEHRER")initAdminPush();
  if(problems.length&&$("person-feedback")&&!pr.error)$("person-feedback").textContent="Einige andere Verwaltungsbereiche konnten nicht geladen werden: "+problems.join(" ");
+ window.dispatchEvent(new Event("ebelu:admin-ready"));
 }
 
 async function loadSuperadminTools(){
