@@ -904,3 +904,41 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
     min-height:0!important;
   }
 }
+
+
+/* ===== Ebelu Aktuell: tactile, lively interaction layer ===== */
+:root{--ea-ease:cubic-bezier(.2,.75,.25,1)}
+html{scroll-behavior:smooth}
+body{ -webkit-tap-highlight-color:transparent }
+a,button,[role="button"],summary{touch-action:manipulation}
+a,button,.topic-card,.person,.card,.front-cover,.archive-panel,.values-list>div{
+  transition:transform .22s var(--ea-ease),box-shadow .22s var(--ea-ease),border-color .22s ease,background-color .22s ease,filter .22s ease;
+}
+button:active,.button:active,.topic-card:active,.person:active,.card:active,.footer-links a:active{
+  transform:scale(.975);
+  filter:brightness(.97);
+}
+button:focus-visible,a:focus-visible,summary:focus-visible,[role="button"]:focus-visible{
+  outline:3px solid rgba(36,130,202,.42);outline-offset:4px;border-radius:9px;
+}
+.topic-card,.person,.card{transform:translateZ(0);will-change:transform}
+@media(hover:hover) and (pointer:fine){
+ .topic-card:hover,.person:hover,.card:hover{transform:translateY(-6px);box-shadow:0 18px 38px rgba(18,55,83,.13)}
+ .front-cover:hover{transform:translateY(-5px) rotate(.6deg);box-shadow:0 24px 55px rgba(18,55,83,.18)}
+ .footer-links a:hover{transform:translateY(-2px)}
+}
+.ea-ripple{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.42);transform:scale(0);animation:ea-ripple .55s ease-out forwards}
+@keyframes ea-ripple{to{transform:scale(3.8);opacity:0}}
+.ea-pressable{position:relative;overflow:hidden;isolation:isolate}
+.ea-reveal{opacity:0;transform:translateY(22px);transition:opacity .65s var(--ea-ease),transform .65s var(--ea-ease)}
+.ea-reveal.ea-visible{opacity:1;transform:translateY(0)}
+.ea-image-viewer{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:rgba(7,20,32,.88);backdrop-filter:blur(12px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s}
+.ea-image-viewer.is-open{opacity:1;visibility:visible}
+.ea-image-viewer img{max-width:min(94vw,1100px);max-height:86dvh;object-fit:contain;border-radius:14px;transform:scale(.96);transition:transform .25s var(--ea-ease);box-shadow:0 25px 80px #0008}
+.ea-image-viewer.is-open img{transform:scale(1)}
+.ea-image-viewer button{position:absolute;top:18px;right:18px;width:46px;height:46px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff20;color:white;font-size:25px}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .ea-reveal{opacity:1;transform:none}
+}
