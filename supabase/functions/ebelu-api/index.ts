@@ -56,10 +56,11 @@ async function securityLog(account:Record<string,unknown>|null,event:string,req:
 }
 function roleCan(action:string,role:string){
  if(role==="SUPERADMIN")return true;
- if(role==="LEHRER")return ["admin-messages","admin-message-status"].includes(action);
+ if(role==="LEHRER")return ["admin-messages","admin-message-status","calendar-list","chat-list","chat-send"].includes(action);
  if(role==="ADMIN")return [
   "admin-documents-sync",
   "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
+  "calendar-list","calendar-create","calendar-update","calendar-delete","chat-list","chat-send","chat-delete","frohe-admin-list","frohe-review",
   "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe","admin-upload"
  ].includes(action);
  return false;
@@ -180,7 +181,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="member-auth")return json({error:"Diese alte Anmeldung ist deaktiviert. Bitte nutze Benutzername und Passwort."},410);
 
-  if(["user-change-credentials","user-profile-update","user-logout","user-data","member-data","member-idea-submit","user-message-read","member-preferences-save","member-bookmark-add","member-bookmark-remove"].includes(action)){
+  if(["user-change-credentials","user-profile-update","user-logout","user-data","member-data","member-idea-submit","user-message-read","member-preferences-save","member-bookmark-add","member-bookmark-remove","chat-list","chat-send","chat-delete"].includes(action)){
    const auth=await userSession(req);if(!auth)return json({error:"Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."},401);
    if(auth.account.must_change_credentials&&action!=="user-change-credentials"&&action!=="user-logout"&&action!=="user-data")return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
    if(action==="user-logout"){await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
@@ -242,7 +243,7 @@ Deno.serve(async(req)=>{
    }
    const {data:person}=auth.account.person_id?await db.from("ebelu_people").select("id,name,category,role_title,description,photo_path").eq("id",auth.account.person_id).maybeSingle():{data:null};
    const [{data:messages},{data:ideas},{data:prefs},{data:bookmarks}]=await Promise.all([
-    db.from("ebelu_user_messages").select("id,message_type,title,message,is_read,created_at").eq("recipient_user_id",auth.account.id).order("created_at",{ascending:false}).limit(50),
+    db.from("ebelu_user_messages").select("id,message_type,title,message,is_read,read_at,created_at,updated_at").eq("recipient_user_id",auth.account.id).order("created_at",{ascending:false}).limit(50),
     auth.account.role==="MITGLIED"?db.from("ebelu_user_ideas").select("id,title,details,status,created_at").order("created_at",{ascending:false}).limit(60):Promise.resolve({data:[]}),
     db.from("ebelu_user_preferences").select("interests").eq("user_id",auth.account.id).maybeSingle(),
     auth.account.role==="MITGLIED"?db.from("ebelu_user_bookmarks").select("id,issue_id,article_url,article_title,created_at").eq("user_id",auth.account.id).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[]})
@@ -306,6 +307,29 @@ Deno.serve(async(req)=>{
     const id=String(body.id||""),password=String(body.password||"");if(!/^[0-9a-f-]{36}$/i.test(id)||password.length<12||password.length>128)return json({error:"Konto oder neues Passwort prüfen."},400);if(id===auth.account.id)return json({error:"Nutze für dein eigenes Konto die Zugangsdaten-Einstellungen."},409);
     const salt=code(),hash=await memberPasswordHash(password,salt);const {error}=await db.from("ebelu_user_accounts").update({password_salt:salt,password_hash:hash,must_change_credentials:true,updated_at:new Date().toISOString()}).eq("id",id);if(error)return json({error:"Passwort konnte nicht zurückgesetzt werden."},500);
     await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,"password_reset",req,true,{target_user_id:id});return json({success:true});
+   }
+   if(action==="superadmin-message-list"){
+    const {data,error}=await db.from("ebelu_user_messages").select("id,recipient_user_id,sender_user_id,message_type,title,message,is_read,read_at,created_at,updated_at").order("created_at",{ascending:false}).limit(300);
+    if(error)return json({error:"Mitteilungen konnten nicht geladen werden."},500);
+    const ids=[...new Set((data||[]).map((m:Record<string,unknown>)=>String(m.recipient_user_id)))];
+    const {data:accounts}=ids.length?await db.from("ebelu_user_accounts").select("id,username,role").in("id",ids):{data:[]};
+    const map=new Map((accounts||[]).map((a:Record<string,unknown>)=>[String(a.id),a]));
+    return json({messages:(data||[]).map((m:Record<string,unknown>)=>({...m,recipient:map.get(String(m.recipient_user_id))||null}))});
+   }
+   if(action==="superadmin-message-edit"){
+    const id=String(body.id||""),title=String(body.title||"").trim(),message=String(body.message||"").trim(),type=String(body.message_type||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id)||title.length<1||title.length>120||message.length<1||message.length>4000||!["NOTE","WARNING","IMPORTANT"].includes(type))return json({error:"Bitte prüfe Titel, Text und Art der Mitteilung."},400);
+    const {data,error}=await db.from("ebelu_user_messages").update({title,message,message_type:type,updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
+    if(error||!data)return json({error:"Mitteilung konnte nicht bearbeitet werden."},404);
+    await securityLog(auth.account,"message_edited",req,true,{message_id:id});
+    return json({success:true});
+   }
+   if(action==="superadmin-message-delete"){
+    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Mitteilung."},400);
+    const {data,error}=await db.from("ebelu_user_messages").delete().eq("id",id).select("id").maybeSingle();
+    if(error||!data)return json({error:"Mitteilung konnte nicht gelöscht werden."},404);
+    await securityLog(auth.account,"message_deleted",req,true,{message_id:id});
+    return json({success:true});
    }
    if(action==="superadmin-send-message"){
     const id=String(body.user_id||""),type=String(body.message_type||""),title=String(body.title||"").trim(),message=String(body.message||"").trim();
@@ -438,6 +462,20 @@ Deno.serve(async(req)=>{
   if(action==="voucher-redeem"){
    return json({error:"Bitte wähle zuerst eine veröffentlichte Ausgabe aus und gib den Gutschein direkt auf deren Seite ein. So wird genau diese eine Ausgabe freigeschaltet."},400);
   }
+  if(action==="frohe-submit"){
+   if(!await limited("frohe-botschaft",req))return json({error:"Bitte warte kurz, bevor du einen weiteren Satz einsendest."},429);
+   const sentence=String(body.sentence||"").trim().replace(/\\s+/g," ");
+   if(sentence.length<2||sentence.length>240)return json({error:"Dein Satz muss zwischen 2 und 240 Zeichen lang sein."},400);
+   const {error}=await db.from("ebelu_frohe_botschaften").insert({sentence,ip_hash:await sha(clientKey(req))});
+   if(error)return json({error:"Dein Satz konnte gerade nicht gespeichert werden."},503);
+   await sendAdminPush("messages","Neue Frohe Botschaft","Ein neuer Satz wartet auf redaktionelle Prüfung.","./admin.html");
+   return json({success:true,message:"Danke! Dein Satz wurde an die Redaktion gesendet und wird vor einer möglichen Veröffentlichung geprüft."},201);
+  }
+  if(action==="frohe-public-list"){
+   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,published_at").eq("status","approved").order("published_at",{ascending:false}).limit(8);
+   if(error)return json({sentences:[]});
+   return json({sentences:data||[]});
+  }
   if(action==="issues-public-list"){
    const {data,error}=await db.from("ebelu_issues").select("id,title,edition_number,description,created_at,file_path").eq("published",true).order("edition_number",{ascending:false});
    if(error)return json({error:"Ausgaben konnten nicht geladen werden."},500);
@@ -458,6 +496,45 @@ Deno.serve(async(req)=>{
   const auth=await userSession(req);if(!auth)return json({error:"Anmeldung erforderlich."},401);
   if(auth.account.must_change_credentials)return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
   if(!roleCan(action,String(auth.account.role)))return json({error:"Für diese Funktion hast du keine Berechtigung."},403);
+  if(action==="calendar-list"){
+   const {data,error}=await db.from("ebelu_calendar_events").select("id,title,description,starts_at,ends_at,location,assigned_to,created_by,created_at,updated_at").order("starts_at",{ascending:true}).limit(300);
+   if(error)return json({error:"Kalendertermine konnten nicht geladen werden."},500);
+   const ids=[...new Set((data||[]).map((x:Record<string,unknown>)=>String(x.assigned_to||"")).filter(Boolean))];
+   const {data:users}=ids.length?await db.from("ebelu_user_accounts").select("id,username,role").in("id",ids):{data:[]};
+   const map=new Map((users||[]).map((x:Record<string,unknown>)=>[String(x.id),x]));
+   return json({events:(data||[]).map((x:Record<string,unknown>)=>({...x,assignee:map.get(String(x.assigned_to||""))||null}))});
+  }
+  if(action==="calendar-create"||action==="calendar-update"){
+   if(auth.account.role==="LEHRER")return json({error:"Lehrkräfte können den Kalender ansehen, aber keine Termine ändern."},403);
+   const id=String(body.id||""),title=String(body.title||"").trim(),description=String(body.description||"").trim(),location=String(body.location||"").trim(),starts=String(body.starts_at||""),ends=String(body.ends_at||"").trim()||null,assigned=String(body.assigned_to||"").trim()||null;
+   const startDate=new Date(starts),endDate=ends?new Date(ends):null;
+   if(title.length<2||title.length>140||description.length>2000||location.length>160||!starts||!Number.isFinite(startDate.getTime())||(endDate&&(!Number.isFinite(endDate.getTime())||endDate<startDate))||(assigned&&!/^[0-9a-f-]{36}$/i.test(assigned)))return json({error:"Bitte prüfe Titel, Datum, Uhrzeit und Angaben."},400);
+   const values={title,description,location,starts_at:startDate.toISOString(),ends_at:endDate?.toISOString()||null,assigned_to:assigned,updated_at:new Date().toISOString()};
+   if(action==="calendar-create"){
+    const {data,error}=await db.from("ebelu_calendar_events").insert({...values,created_by:auth.account.id}).select("id").single();
+    if(error)return json({error:"Termin konnte nicht erstellt werden."},500);return json({success:true,id:data.id},201);
+   }
+   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültiger Termin."},400);
+   const {data,error}=await db.from("ebelu_calendar_events").update(values).eq("id",id).select("id").maybeSingle();
+   if(error||!data)return json({error:"Termin konnte nicht gespeichert werden."},404);return json({success:true,id});
+  }
+  if(action==="calendar-delete"){
+   if(auth.account.role==="LEHRER")return json({error:"Lehrkräfte können keine Termine löschen."},403);
+   const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültiger Termin."},400);
+   const {data,error}=await db.from("ebelu_calendar_events").delete().eq("id",id).select("id").maybeSingle();
+   if(error||!data)return json({error:"Termin konnte nicht gelöscht werden."},404);return json({success:true});
+  }
+  if(action==="frohe-admin-list"){
+   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,status,submitted_at,published_at").order("submitted_at",{ascending:false}).limit(300);
+   if(error)return json({error:"Einsendungen konnten nicht geladen werden."},500);return json({submissions:data||[]});
+  }
+  if(action==="frohe-review"){
+   const id=String(body.id||""),status=String(body.status||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!["approved","rejected"].includes(status))return json({error:"Ungültige Freigabe."},400);
+   const now=new Date().toISOString();
+   const {data,error}=await db.from("ebelu_frohe_botschaften").update({status,reviewed_by:auth.account.id,reviewed_at:now,published_at:status==="approved"?now:null}).eq("id",id).select("id,status").maybeSingle();
+   if(error||!data)return json({error:"Einsendung konnte nicht bearbeitet werden."},404);return json({success:true,status});
+  }
   if(action==="admin-push-status"){
    const clientId=String(body.client_id||"");if(!/^[0-9a-f-]{36}$/i.test(clientId))return json({error:"Ungültige Gerätekennung."},400);
    const {data,error}=await db.from("ebelu_push_subscriptions").select("categories").eq("client_id",clientId).limit(1).maybeSingle();
