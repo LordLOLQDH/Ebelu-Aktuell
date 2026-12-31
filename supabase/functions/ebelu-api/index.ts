@@ -134,7 +134,7 @@ async function fetchPublicSitePage(url:string){
    const link=publicSiteUrl(match[1],url);if(link)links.push(link);
   }
   const visible=html.replace(/<!--[\s\S]*?-->/g," ").replace(/<(script|style|svg|noscript|iframe|template|form|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ");
-  const content=decodeNewsText(visible).slice(0,2300);
+  const content=decodeNewsText(visible).slice(0,1600);
   return {url,title,content,links};
  }catch(error){console.error("Public website crawl failed",url,String(error));return null}
 }
@@ -147,16 +147,16 @@ async function readPublicWebsite(){
   const response=await fetch(EBELU_PUBLIC_SITE+"/sitemap.xml",{headers:{"Accept":"application/xml,text/xml;q=0.9"},signal:AbortSignal.timeout(3000)});
   if(response.ok){const xml=(await response.text()).slice(0,500000);for(const match of xml.matchAll(/<loc[^>]*>([\s\S]*?)<\/loc>/gi)){const url=publicSiteUrl(decodeNewsText(match[1]));if(url)sitemapUrls.push(url)}}
  }catch(error){console.error("Public sitemap unavailable",String(error))}
- const queue:string[]=[];const seen=new Set<string>();
- const add=(url:string)=>{if(url&&!seen.has(url)&&queue.length<80){seen.add(url);queue.push(url)}};
+ const queue:string[]=[];const seen=new Set<string>([EBELU_PUBLIC_SITE+"/"]);
+ const add=(url:string)=>{if(url&&!seen.has(url)&&queue.length<150){seen.add(url);queue.push(url)}};
  add(EBELU_PUBLIC_SITE+"/");
  (root?.links||[]).forEach(add);
  sitemapUrls.forEach(add);
  const pages:any[]=[];if(root)pages.push(root);
- while(queue.length&&pages.length<18){
-  const batch=queue.splice(0,6);
+ while(queue.length&&pages.length<30){
+  const batch=queue.splice(0,8);
   const results=await Promise.all(batch.map(fetchPublicSitePage));
-  for(const page of results){if(!page)continue;pages.push(page);page.links.forEach(add);if(pages.length>=18)break}
+  for(const page of results){if(!page)continue;pages.push(page);page.links.forEach(add);if(pages.length>=30)break}
  }
  const blocks=pages.map(page=>"SEITE: "+page.title+"\nURL: "+page.url+"\nINHALT: "+page.content).filter(x=>!x.endsWith("INHALT: ")).join("\n\n");
  const snapshot="Öffentliche Website von Ebelu Aktuell – live abgerufen "+new Date().toISOString()+"; erfasste Seiten: "+pages.length+"\n"+(blocks||"Die öffentlichen Seiten konnten gerade nicht abgerufen werden.");
