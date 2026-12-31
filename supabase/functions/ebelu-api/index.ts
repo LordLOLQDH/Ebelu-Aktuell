@@ -163,7 +163,7 @@ async function readPublicWebsite(){
  ebeluPublicSiteCache={at:now,text:snapshot,pages:pages.length};
  return snapshot;
 }
-const EBELU_STAFF=`Frag Jakob – Zugriffsregeln: Normale Fragen können ADMIN, SUPERADMIN und LEHRER im Adminbereich lesen. Antworten darf ausschließlich ein Konto mit Rolle LEHRER (leitende Lehrkraft / Jakob Sommer) speichern. Als vertraulich markierte Fragen werden serverseitig ausschließlich Konten mit Rolle LEHRER angezeigt, nie anderen Admins und nie öffentlich; sie dürfen nicht veröffentlicht werden.\n\nRedaktion von Ebelu Aktuell (laut eigener Redaktionsseite):
+const EBELU_STAFF=`Frag Jakob – Zugriffsregeln: Jede Einsendung erfordert einen Namen. Bei vertraulichen Fragen muss zusätzlich mindestens eine E-Mail-Adresse oder Telefonnummer angegeben werden, damit Jakob Sommer persönlich antworten kann. Vertrauliche Fragen und Kontaktdaten werden serverseitig ausschließlich Konten mit Rolle LEHRER angezeigt; ADMIN und SUPERADMIN erhalten sie nicht. Die einsendende Person entscheidet ausdrücklich, ob Frage und Antwort nach der Beantwortung veröffentlicht werden dürfen und ob der Name dabei anonymisiert wird. Ohne Zustimmung bleibt die Frage intern. Kontaktdaten werden niemals veröffentlicht oder in den KI-Kontext übernommen. Nur LEHRER kann vertrauliche Fragen beantworten und bei erteilter Zustimmung veröffentlichen. Normale Fragen werden redaktionell von ADMIN/SUPERADMIN freigegeben.\n\nRedaktion von Ebelu Aktuell (laut eigener Redaktionsseite):
 - Adam: Initiator, Organisation und Administration; technische und organisatorische Abläufe.
 - Nisa: Redaktion; Mitarbeit an Perspektiven und Inhalten.
 - Emilie-Sophie: Redaktion; Themen, Texte und Gestaltung.
