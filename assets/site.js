@@ -101,11 +101,11 @@ function applyRoleUi(){
   document.querySelectorAll("[data-admin-panel]").forEach(el=>el.hidden=adminBlocked.includes(el.dataset.adminPanel));
   $("admin-stats").hidden=false;
  }else if(role==="LEHRER"){
-  document.querySelectorAll("[data-admin-tab]").forEach(el=>el.hidden=el.dataset.adminTab!=="messages");
-  document.querySelectorAll("[data-admin-panel]").forEach(el=>el.hidden=el.dataset.adminPanel!=="messages");
+  document.querySelectorAll("[data-admin-tab]").forEach(el=>el.hidden=!["messages","jakob"].includes(el.dataset.adminTab));
+  document.querySelectorAll("[data-admin-panel]").forEach(el=>el.hidden=!["messages","jakob"].includes(el.dataset.adminPanel));
   $("admin-stats").hidden=true;$("admin-push-open").hidden=true;$("sync-school-docs").hidden=true;
-  document.querySelectorAll("[data-admin-tab]").forEach(el=>el.classList.toggle("active",el.dataset.adminTab==="messages"));
-  document.querySelectorAll("[data-admin-panel]").forEach(el=>el.classList.toggle("active",el.dataset.adminPanel==="messages"));
+  document.querySelectorAll("[data-admin-tab]").forEach(el=>el.classList.toggle("active",["messages","jakob"].includes(el.dataset.adminTab)));
+  document.querySelectorAll("[data-admin-panel]").forEach(el=>el.classList.toggle("active",["messages","jakob"].includes(el.dataset.adminPanel)));
  }else{
   document.querySelectorAll("[data-admin-tab],[data-admin-panel]").forEach(el=>{if(!el.classList.contains("superadmin-only"))el.hidden=false});
   $("admin-stats").hidden=false;
