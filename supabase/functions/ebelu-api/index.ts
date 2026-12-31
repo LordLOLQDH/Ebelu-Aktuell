@@ -493,7 +493,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="frohe-submit"){
    if(!await limited("frohe-botschaft",req))return json({error:"Bitte warte kurz, bevor du einen weiteren Satz einsendest."},429);
-   const sentence=String(body.sentence||"").trim().replace(/\\s+/g," ");
+   const sentence=String(body.sentence||"").trim().replace(/\s+/g," ");
    if(sentence.length<2||sentence.length>240)return json({error:"Dein Satz muss zwischen 2 und 240 Zeichen lang sein."},400);
    const {error}=await db.from("ebelu_frohe_botschaften").insert({sentence,ip_hash:await sha(clientKey(req))});
    if(error)return json({error:"Dein Satz konnte gerade nicht gespeichert werden."},503);
