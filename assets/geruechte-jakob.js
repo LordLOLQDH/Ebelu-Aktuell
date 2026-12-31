@@ -14,7 +14,7 @@ function setupPublicForm(kind){
   return;
  }
  const confidential=$("#jakob-confidential"),options=$("#jakob-confidential-options"),contact=$("#jakob-contact-fields"),publication=$("#jakob-publication-details"),email=$("#jakob-contact-email"),phone=$("#jakob-contact-phone");
- const sync=()=>{const active=!!confidential?.checked,allow=form.querySelector('input[name="jakob-publication"]:checked')?.value==="yes";if(options)options.hidden=!active;if(contact)contact.hidden=!active;if(publication)publication.hidden=!(active&&allow)};
+ const sync=()=>{const active=!!confidential?.checked,allow=form.querySelector('input[name="jakob-publication"]:checked')?.value==="yes";if(options)options.hidden=!active;if(contact)contact.hidden=!active;if(email)email.disabled=!active;if(phone)phone.disabled=!active;if(publication)publication.hidden=!(active&&allow)};
  confidential?.addEventListener("change",sync);
  form.querySelectorAll('input[name="jakob-publication"]').forEach(r=>r.addEventListener("change",sync));
  sync();
