@@ -236,6 +236,7 @@ async function loadAdmin(){
  if(adminUser?.role!=="LEHRER")initAdminPush();
  if(problems.length&&$("person-feedback")&&!pr.error)$("person-feedback").textContent="Einige andere Verwaltungsbereiche konnten nicht geladen werden: "+problems.join(" ");
  window.dispatchEvent(new Event("ebelu:admin-ready"));
+ if(location.hash==="#redaktionszentrale")document.querySelector('[data-admin-tab="editorial-hub"]')?.click();
 }
 
 async function loadSuperadminTools(){
