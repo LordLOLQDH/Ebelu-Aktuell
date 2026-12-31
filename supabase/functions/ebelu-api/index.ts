@@ -273,8 +273,10 @@ Deno.serve(async(req)=>{
     return json({users:(users||[]).map((u:Record<string,unknown>)=>({...u,person:map.get(u.person_id)||null}))});
    }
    if(action==="superadmin-user-create"){
-    const username=String(body.username||"").trim(),password=String(body.password||""),role=String(body.role||""),personId=String(body.person_id||"").trim()||null;
-    if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)||password.length<12||password.length>128||!["SUPERADMIN","ADMIN","LEHRER","MITGLIED"].includes(role))return json({error:"Benutzername, Passwort oder Rolle prüfen."},400);
+    const username=String(body.username||"").trim(),password=String(body.password||""),role=String(body.role||"").trim().toUpperCase(),personId=String(body.person_id||"").trim()||null;
+    if(!/^[A-Za-z0-9._-]{3,32}$/.test(username))return json({error:"Benutzername ungültig: 3–32 Zeichen; nur Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich."},400);
+    if(password.length<12||password.length>128)return json({error:"Passwort ungültig: Bitte 12 bis 128 Zeichen eingeben."},400);
+    if(!["SUPERADMIN","ADMIN","LEHRER","MITGLIED"].includes(role))return json({error:"Bitte eine gültige Rolle auswählen."},400);
     if(personId&&!/^[0-9a-f-]{36}$/i.test(personId))return json({error:"Ungültige Personen-ID."},400);
     const salt=code(),hash=await memberPasswordHash(password,salt);const {data,error}=await db.from("ebelu_user_accounts").insert({username,password_salt:salt,password_hash:hash,role,person_id:personId,is_active:true,must_change_credentials:true}).select("id,username,role,is_active,must_change_credentials,person_id").single();
     if(error)return json({error:"Konto konnte nicht erstellt werden. Benutzername oder Person möglicherweise bereits vergeben."},409);await securityLog(auth.account,"account_created",req,true,{target_user_id:data.id,role});return json({success:true,user:data});
