@@ -871,3 +871,36 @@ body.ebelu-ai-open{position:static!important;left:auto!important;right:auto!impo
 .member-self-register summary strong{color:var(--blue,#2867b2)}
 .member-self-register[open] summary{margin-bottom:16px}
 .member-self-register .admin-form-grid{margin-top:12px}
+
+
+/* Kompaktes KI-Fenster – verhindert das versehentliche Vollbild auf iOS */
+.ebelu-ai-panel{
+  width:min(390px,calc(100vw - 28px))!important;
+  height:min(480px,calc(100dvh - 125px))!important;
+  max-height:480px!important;
+  min-height:0!important;
+  top:auto!important;
+  right:14px!important;
+  bottom:82px!important;
+}
+.ebelu-ai-messages{min-height:0!important}
+.ebelu-ai-form{padding:9px 10px!important;gap:7px!important}
+.ebelu-ai-form textarea{
+  min-height:40px!important;
+  max-height:88px!important;
+  height:40px!important;
+  overflow-y:auto!important;
+  padding:8px 10px!important;
+}
+@media(max-width:520px){
+  .ebelu-ai-panel{
+    top:auto!important;
+    right:10px!important;
+    bottom:max(74px,calc(env(safe-area-inset-bottom) + 68px))!important;
+    left:10px!important;
+    width:auto!important;
+    height:min(430px,calc(100dvh - 112px))!important;
+    max-height:430px!important;
+    min-height:0!important;
+  }
+}
