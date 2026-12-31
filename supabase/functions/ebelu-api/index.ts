@@ -56,11 +56,12 @@ async function securityLog(account:Record<string,unknown>|null,event:string,req:
 }
 function roleCan(action:string,role:string){
  if(role==="SUPERADMIN")return true;
- if(role==="LEHRER")return ["admin-messages","admin-message-status"].includes(action);
+ if(role==="LEHRER")return ["admin-messages","admin-message-status","jakob-question-list","jakob-answer"].includes(action);
  if(role==="ADMIN")return [
   "admin-documents-sync",
   "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
   "calendar-list","calendar-create","calendar-update","calendar-delete","chat-list","chat-send","chat-delete","frohe-admin-list","frohe-review","frohe-delete","frohe-restore","frohe-purge",
+  "geruechte-admin-list","geruechte-review","geruechte-delete","jakob-question-list","jakob-answer","jakob-review","jakob-delete",
   "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe","admin-upload"
  ].includes(action);
  return false;
@@ -492,6 +493,34 @@ Deno.serve(async(req)=>{
   if(action==="voucher-redeem"){
    return json({error:"Bitte wähle zuerst eine veröffentlichte Ausgabe aus und gib den Gutschein direkt auf deren Seite ein. So wird genau diese eine Ausgabe freigeschaltet."},400);
   }
+
+  if(action==="geruechte-submit"){
+   if(!await limited("geruechte-submit",req))return json({error:"Bitte warte kurz, bevor du ein weiteres Gerücht einsendest."},429);
+   const textValue=String(body.text||"").trim().replace(/\s+/g," "),isAnonymous=body.is_anonymous===true,authorName=String(body.author_name||"").trim();
+   if(textValue.length<8||textValue.length>1200)return json({error:"Bitte schreibe zwischen 8 und 1.200 Zeichen."},400);
+   if(!isAnonymous&&(authorName.length<2||authorName.length>60))return json({error:"Bitte gib einen Namen ein oder wähle anonym."},400);
+   const {error}=await db.from("ebelu_geruechte").insert({text:textValue,author_name:isAnonymous?null:authorName,is_anonymous:isAnonymous});
+   if(error){console.error("Gerüchteküche submit failed",error);return json({error:"Deine Einsendung konnte gerade nicht gespeichert werden."},503);}
+   await sendAdminPush("messages","Neue Einsendung: Gerüchteküche","Ein Beitrag wartet auf redaktionelle Prüfung.","./admin.html");return json({success:true},201);
+  }
+  if(action==="geruechte-public-list"){
+   const {data,error}=await db.from("ebelu_geruechte").select("id,text,status,editorial_note,published_at").in("status",["true","false","unconfirmed"]).is("deleted_at",null).order("published_at",{ascending:false}).limit(6);
+   if(error)return json({items:[]});return json({items:data||[]});
+  }
+  if(action==="jakob-submit"){
+   if(!await limited("jakob-submit",req))return json({error:"Bitte warte kurz, bevor du eine weitere Frage einsendest."},429);
+   const question=String(body.question||"").trim().replace(/\s+/g," "),isAnonymous=body.is_anonymous===true,authorName=String(body.author_name||"").trim();
+   if(question.length<5||question.length>1200)return json({error:"Bitte schreibe zwischen 5 und 1.200 Zeichen."},400);
+   if(!isAnonymous&&(authorName.length<2||authorName.length>60))return json({error:"Bitte gib einen Namen ein oder wähle anonym."},400);
+   const {error}=await db.from("ebelu_jakob_questions").insert({question,author_name:isAnonymous?null:authorName,is_anonymous:isAnonymous});
+   if(error){console.error("Frag Jakob submit failed",error);return json({error:"Deine Frage konnte gerade nicht gespeichert werden."},503);}
+   await sendAdminPush("messages","Neue Frage an Jakob","Eine neue Frage wartet auf Prüfung.","./admin.html");return json({success:true},201);
+  }
+  if(action==="jakob-public-list"){
+   const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,answer,author_name,is_anonymous,answered_at,published_at").eq("status","published").is("deleted_at",null).order("published_at",{ascending:false}).limit(12);
+   if(error)return json({items:[]});return json({items:data||[]});
+  }
+
   if(action==="frohe-submit"){
    if(!await limited("frohe-botschaft",req))return json({error:"Bitte warte kurz, bevor du einen weiteren Satz einsendest."},429);
    const sentence=String(body.sentence||"").trim().replace(/\s+/g," "),isAnonymous=body.is_anonymous===true,authorName=String(body.author_name||"").trim();
@@ -527,6 +556,49 @@ Deno.serve(async(req)=>{
   const auth=await userSession(req);if(!auth)return json({error:"Anmeldung erforderlich."},401);
   if(auth.account.must_change_credentials)return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
   if(!roleCan(action,String(auth.account.role)))return json({error:"Für diese Funktion hast du keine Berechtigung."},403);
+
+  if(action==="geruechte-admin-list"){
+   const {data,error}=await db.from("ebelu_geruechte").select("id,text,author_name,is_anonymous,status,editorial_note,submitted_at,published_at").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
+   if(error)return json({error:"Gerüchte konnten nicht geladen werden."},500);return json({items:data||[]});
+  }
+  if(action==="geruechte-review"){
+   const id=String(body.id||""),status=String(body.status||""),note=String(body.editorial_note||"").trim();
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!["true","false","unconfirmed","rejected","pending"].includes(status)||note.length>1200)return json({error:"Ungültige redaktionelle Entscheidung."},400);
+   const now=new Date().toISOString(),values={status,editorial_note:note||null,reviewed_by:auth.account.id,reviewed_at:now,published_at:["true","false","unconfirmed"].includes(status)?now:null};
+   const {data,error}=await db.from("ebelu_geruechte").update(values).eq("id",id).is("deleted_at",null).select("id,status").maybeSingle();
+   if(error||!data)return json({error:"Gerücht konnte nicht aktualisiert werden."},404);return json({success:true,status});
+  }
+  if(action==="geruechte-delete"){
+   const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Einsendung."},400);
+   const {data,error}=await db.from("ebelu_geruechte").update({deleted_at:new Date().toISOString()}).eq("id",id).is("deleted_at",null).select("id").maybeSingle();
+   if(error||!data)return json({error:"Einsendung konnte nicht entfernt werden."},404);return json({success:true});
+  }
+  if(action==="jakob-question-list"){
+   let query=db.from("ebelu_jakob_questions").select("id,question,author_name,is_anonymous,status,answer,answered_at,submitted_at,published_at").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
+   if(auth.account.role==="LEHRER")query=query.eq("status","pending");
+   const {data,error}=await query;if(error)return json({error:"Fragen konnten nicht geladen werden."},500);return json({items:data||[]});
+  }
+  if(action==="jakob-answer"){
+   const id=String(body.id||""),answer=String(body.answer||"").trim();
+   if(!/^[0-9a-f-]{36}$/i.test(id)||answer.length<2||answer.length>4000)return json({error:"Bitte gib eine Antwort mit 2 bis 4.000 Zeichen ein."},400);
+   const {data,error}=await db.from("ebelu_jakob_questions").update({answer,status:"answered",answered_by:auth.account.id,answered_at:new Date().toISOString(),published_at:null}).eq("id",id).eq("status","pending").is("deleted_at",null).select("id").maybeSingle();
+   if(error||!data)return json({error:"Antwort konnte nicht gespeichert werden. Die Frage ist möglicherweise nicht mehr offen."},409);return json({success:true,message:"Antwort gespeichert und zur redaktionellen Freigabe vorgelegt."});
+  }
+  if(action==="jakob-review"){
+   const id=String(body.id||""),status=String(body.status||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!["published","rejected","pending"].includes(status))return json({error:"Ungültige Freigabe."},400);
+   const {data:row,error:readError}=await db.from("ebelu_jakob_questions").select("answer").eq("id",id).is("deleted_at",null).maybeSingle();
+   if(readError||!row)return json({error:"Frage nicht gefunden."},404);
+   if(status==="published"&&String(row.answer||"").trim().length<2)return json({error:"Vor der Veröffentlichung braucht die Frage eine Antwort."},400);
+   const now=new Date().toISOString(),{data,error}=await db.from("ebelu_jakob_questions").update({status,reviewed_by:auth.account.id,reviewed_at:now,published_at:status==="published"?now:null}).eq("id",id).select("id,status").maybeSingle();
+   if(error||!data)return json({error:"Frage konnte nicht freigegeben werden."},404);return json({success:true,status});
+  }
+  if(action==="jakob-delete"){
+   const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Frage."},400);
+   const {data,error}=await db.from("ebelu_jakob_questions").update({deleted_at:new Date().toISOString()}).eq("id",id).is("deleted_at",null).select("id").maybeSingle();
+   if(error||!data)return json({error:"Frage konnte nicht entfernt werden."},404);return json({success:true});
+  }
+
   if(action==="calendar-list"){
    const {data,error}=await db.from("ebelu_calendar_events").select("id,title,description,starts_at,ends_at,location,assigned_to,created_by,created_at,updated_at").order("starts_at",{ascending:true}).limit(300);
    if(error)return json({error:"Kalendertermine konnten nicht geladen werden."},500);
