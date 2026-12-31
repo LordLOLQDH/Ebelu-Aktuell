@@ -638,9 +638,11 @@ Deno.serve(async(req)=>{
    if(error||!data)return json({error:"Einsendung konnte nicht entfernt werden."},404);return json({success:true});
   }
   if(action==="jakob-question-list"){
-   let query=db.from("ebelu_jakob_questions").select("id,question,author_name,is_anonymous,is_confidential,status,answer,answered_at,submitted_at,published_at").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
-   if(auth.account.role!=="LEHRER")query=query.eq("is_confidential",false);
-   const {data,error}=await query;if(error)return json({error:"Fragen konnten nicht geladen werden."},500);return json({items:data||[]});
+   const isTeacher=String(auth.account.role||"").trim().toUpperCase()==="LEHRER";
+   const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,author_name,is_anonymous,is_confidential,status,answer,answered_at,submitted_at,published_at").is("deleted_at",null).order("submitted_at",{ascending:false}).limit(250);
+   if(error)return json({error:"Fragen konnten nicht geladen werden."},500);
+   const items=(data||[]).filter((item:Record<string,unknown>)=>isTeacher||item.is_confidential!==true);
+   return json({items});
   }
   if(action==="jakob-answer"){
    const id=String(body.id||""),answer=String(body.answer||"").trim();
