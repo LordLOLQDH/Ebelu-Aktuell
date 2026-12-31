@@ -90,7 +90,7 @@ LEHRER ist die Rolle für Lehrkräfte, die auf der öffentlichen Teamseite als L
 Darf:
 - Nachrichten aus dem öffentlichen Formular `/kontakt.html` sehen,
 - Kontakt-Nachrichten als gelesen markieren oder schließen,
-- im Bereich „Frag Jakob“ ausschließlich offene, noch nicht beantwortete Schülerfragen sehen und Antworten einreichen,
+- im Bereich „Frag Jakob“ alle Fragen einschließlich vertraulicher Einsendungen sehen, die ausschließlich der leitenden Lehrkraft zugewiesen sind, Kontaktangaben einsehen und Fragen beantworten; vertrauliche Fragen nur bei ausdrücklicher Einwilligung veröffentlichen,
 - den eigenen öffentlichen Anzeigenamen ändern,
 - den eigenen Benutzernamen und das eigene Passwort ändern,
 - den öffentlichen Mitgliederbereich nutzen.
@@ -102,7 +102,7 @@ Darf ausdrücklich nicht:
 - andere Benutzerkonten oder deren Daten sehen,
 - Team-Bewerbungen verwalten,
 - Gerüchteküchen-Einsendungen redaktionell einstufen oder veröffentlichen,
-- Antworten bei „Frag Jakob“ selbst freigeben oder veröffentlichen,
+- nicht vertrauliche „Frag Jakob“-Antworten selbst freigeben oder veröffentlichen; vertrauliche Fragen darf LEHRER nur entsprechend der ausdrücklichen Einwilligung veröffentlichen,
 - Sicherheitsprotokolle, IP-Verläufe oder Sitzungen anderer Personen einsehen,
 - interne Systemmitteilungen an andere Konten versenden,
 - sonstige Admin- oder Superadmin-Funktionen ausführen.
@@ -321,7 +321,7 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Superadmin-Bereich für Konten, Rollen, Sitzungen und Sicherheitsprotokolle.
 - Serverseitige Rollenkontrolle für Admin- und Lehreraktionen.
 - Lehrerzugriff auf Kontakt-Nachrichten und deren Status.
-- Lehrkräfte sehen bei „Frag Jakob“ nur offene, noch nicht beantwortete Fragen und können Antworten einreichen. Sie können keine Antworten selbst veröffentlichen.
+- LEHRER sieht alle „Frag Jakob“-Fragen einschließlich vertraulicher Einsendungen und deren Kontaktdaten; nur LEHRER kann vertrauliche Fragen beantworten und bei erteilter Einwilligung veröffentlichen. ADMIN/SUPERADMIN erhalten vertrauliche Datensätze nicht.
 - ADMIN und SUPERADMIN verwalten Gerüchteküchen-Einsendungen und prüfen bzw. veröffentlichen Antworten von Jakob.
 - Öffentlicher Mitgliederbereich mit Profil, Interessen, Empfehlungen, Lesezeichen, Mitteilungen und Ideen.
 - Trennung der Listen für Team/Lehrkräfte und normale Mitglieder in der Adminoberfläche.
@@ -330,7 +330,7 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Gutschein- und Gutscheinanfrage-Funktionen.
 - Kontakt- und Bewerbungsformulare.
 - Gerüchteküche: anonyme oder namentliche Hinweise werden serverseitig gespeichert, redaktionell geprüft und erst mit einer Einstufung als wahr, falsch oder ungeklärt öffentlich angezeigt.
-- Frag Jakob: anonyme oder namentliche Schülerfragen werden gespeichert; Jakob Sommer kann als Lehrkraft antworten, die Redaktion prüft und veröffentlicht freigegebene Antworten.
+- Frag Jakob: Jede Frage wird mit echtem Namen eingesendet. Vertrauliche Fragen erfordern eine E-Mail-Adresse oder Telefonnummer; nur LEHRER kann diese Kontaktdaten sehen. Die einsendende Person entscheidet ausdrücklich, ob die Frage samt Antwort veröffentlicht werden darf und ob der Name dabei anonymisiert wird. Ohne Zustimmung bleibt die Frage intern.
 - Push-Benachrichtigungen und Dokumenten-Synchronisation als bestehende Adminfunktionen.
 - Moderations- und Veröffentlichungsaktionen für die Gerüchteküche sowie die redaktionelle Freigabe von Antworten bei „Frag Jakob“.
 
@@ -367,20 +367,11 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 
 ## Frag Jakob – Rollen und Vertraulichkeit
 
-- Normale Fragen sind im Adminbereich für ADMIN, SUPERADMIN und LEHRER lesbar.
-- Antworten speichern darf ausschließlich die Rolle `LEHRER` (leitende Lehrkraft Jakob Sommer).
-- Einsendende können eine Frage als vertraulich markieren. Diese Datensätze werden serverseitig nur an `LEHRER` ausgeliefert, sind für ADMIN/SUPERADMIN unsichtbar und können nicht veröffentlicht werden.
-- Die Vertraulichkeitsentscheidung wird in `ebelu_jakob_questions.is_confidential` gespeichert; die API filtert vertrauliche Fragen serverseitig.
-
-
-## Frag Jakob – Rollen und Vertraulichkeit
-
-- Normale Fragen sind im Adminbereich für ADMIN, SUPERADMIN und LEHRER lesbar.
-- Antworten speichern darf ausschließlich ein Konto mit Rolle `LEHRER` (leitende Lehrkraft Jakob Sommer).
-- Vertrauliche Fragen werden serverseitig nur an `LEHRER` ausgeliefert, sind für ADMIN/SUPERADMIN unsichtbar und können nicht veröffentlicht werden.
-- Die Einstellung wird in `ebelu_jakob_questions.is_confidential` gespeichert.
-
-
-- Die leitende Lehrkraft (LEHRER) darf Frag-Jakob-Fragen entfernen. Entfernte Fragen werden über `deleted_at` markiert und von der Admin-Liste ausgeschlossen; sie bleiben als Soft-Delete nachvollziehbar.
-
+- Jede Einsendung erfordert einen Namen; eine anonyme Einsendung ohne Namen ist nicht möglich.
+- Bei vertraulichen Fragen ist mindestens eine Kontaktmöglichkeit (E-Mail oder Telefonnummer) Pflicht, damit Jakob Sommer persönlich antworten kann.
+- Kontaktdaten vertraulicher Fragen werden ausschließlich an Konten mit Rolle `LEHRER` ausgeliefert. ADMIN und SUPERADMIN erhalten diese Datensätze und Kontaktdaten nicht.
+- Bei vertraulichen Fragen entscheidet die einsendende Person ausdrücklich, ob Frage und Antwort auf der Website erscheinen dürfen. Ohne Zustimmung bleibt alles intern.
+- Bei erteilter Veröffentlichungserlaubnis wird zusätzlich festgelegt, ob der Name anonymisiert oder zusammen mit der Frage veröffentlicht werden darf. Kontaktdaten werden niemals veröffentlicht.
+- Nur LEHRER kann vertrauliche Fragen beantworten und – ausschließlich bei vorliegender Zustimmung – veröffentlichen. Normale Fragen werden weiterhin vom Admin-Team redaktionell freigegeben.
+- Die Felder `contact_email`, `contact_phone`, `allow_publication` und `publish_anonymously` werden in `ebelu_jakob_questions` gespeichert; die API gibt Kontaktdaten nur an LEHRER zurück.
 - Frag-Jakob-Fragen werden beim Entfernen endgültig aus der Datenbank gelöscht; es gibt keine wiederherstellbaren Soft-Deletes.
