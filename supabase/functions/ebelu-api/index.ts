@@ -254,6 +254,15 @@ Deno.serve(async(req)=>{
    const auth=await userSession(req);if(!auth)return json({error:"Anmeldung erforderlich."},401);
    if(auth.account.role!=="SUPERADMIN")return json({error:"Nur der Superadmin darf diese Funktion verwenden."},403);
    if(auth.account.must_change_credentials)return json({error:"Bitte ändere zuerst deine Zugangsdaten."},403);
+   if(action==="superadmin-version-check"){
+    const version=String(body.version||"").trim();
+    if(!/^[0-9]{1,8}$/.test(version))return json({error:"Ungültige Versionsnummer."},400);
+    const {data:latest,error}=await db.from("ebelu_security_logs").select("details").eq("event_type","app_version_updated").order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(error)return json({error:"Versionsprotokoll konnte nicht geprüft werden."},500);
+    const previous=String((latest?.details as Record<string,unknown>|null)?.version||"");
+    if(previous!==version)await securityLog(auth.account,"app_version_updated",req,true,{version,previous_version:previous||null,component:"website"});
+    return json({success:true,version,updated:previous!==version});
+   }
    if(action==="superadmin-users-list"){
     const {data:users,error}=await db.from("ebelu_user_accounts").select("id,person_id,username,role,is_active,must_change_credentials,last_login_at,created_at").order("created_at",{ascending:true});if(error)return json({error:"Konten konnten nicht geladen werden."},500);
     const ids=(users||[]).map((u:Record<string,unknown>)=>u.person_id).filter(Boolean);const {data:people}=ids.length?await db.from("ebelu_people").select("id,name,category").in("id",ids):{data:[]};const map=new Map((people||[]).map((p:Record<string,unknown>)=>[p.id,p]));
