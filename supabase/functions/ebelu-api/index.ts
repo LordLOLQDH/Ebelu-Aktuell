@@ -319,7 +319,7 @@ Deno.serve(async(req)=>{
    if(action==="superadmin-message-edit"){
     const id=String(body.id||""),title=String(body.title||"").trim(),message=String(body.message||"").trim(),type=String(body.message_type||"");
     if(!/^[0-9a-f-]{36}$/i.test(id)||title.length<1||title.length>120||message.length<1||message.length>4000||!["NOTE","WARNING","IMPORTANT"].includes(type))return json({error:"Bitte prüfe Titel, Text und Art der Mitteilung."},400);
-    const {data,error}=await db.from("ebelu_user_messages").update({title,message,message_type:type,updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
+    const {data,error}=await db.from("ebelu_user_messages").update({title,message,message_type:type,is_read:false,read_at:null,updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
     if(error||!data)return json({error:"Mitteilung konnte nicht bearbeitet werden."},404);
     await securityLog(auth.account,"message_edited",req,true,{message_id:id});
     return json({success:true});
