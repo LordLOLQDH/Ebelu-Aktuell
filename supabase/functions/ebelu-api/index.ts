@@ -59,13 +59,8 @@ function roleCan(action:string,role:string){
  if(role==="LEHRER")return ["admin-messages","admin-message-status"].includes(action);
  if(role==="ADMIN")return [
   "admin-documents-sync",
-  "admin-issue-code","admin-issue-code-delete","admin-issue-code-status","admin-issue-delete","admin-issue-update",
-  "admin-list","admin-message-delete","admin-message-status","admin-messages",
-  "admin-people-list","admin-person-delete","admin-person-save","admin-publish",
-  "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe",
-  "admin-team-application-delete","admin-team-application-process","admin-team-applications","admin-upload",
-  "admin-voucher","admin-voucher-delete","admin-voucher-request-delete","admin-voucher-request-process",
-  "admin-voucher-requests","admin-voucher-revoke","admin-voucher-update"
+  "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
+  "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe","admin-upload"
  ].includes(action);
  return false;
 }
@@ -289,6 +284,22 @@ Deno.serve(async(req)=>{
     if(target.role==="SUPERADMIN"&&(!active||role!=="SUPERADMIN")){const {count}=await db.from("ebelu_user_accounts").select("id",{count:"exact",head:true}).eq("role","SUPERADMIN").eq("is_active",true);if((count||0)<=1)return json({error:"Das letzte aktive Superadmin-Konto kann nicht deaktiviert oder herabgestuft werden."},409);}
     const changes:Record<string,unknown>={username,role,is_active:active,person_id:personId,updated_at:new Date().toISOString()};if(target.username!==username||target.role!==role)changes.must_change_credentials=true;const {error}=await db.from("ebelu_user_accounts").update(changes).eq("id",id);if(error)return json({error:"Konto konnte nicht aktualisiert werden."},409);
     if(!active)await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,"account_updated",req,true,{target_user_id:id,role,is_active:active});return json({success:true});
+   }
+   if(action==="superadmin-user-delete"){
+    const id=String(body.id||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Konto-ID."},400);
+    if(id===auth.account.id)return json({error:"Du kannst dein eigenes Superadmin-Konto nicht löschen."},409);
+    const {data:target,error:readError}=await db.from("ebelu_user_accounts").select("id,username,role,is_active").eq("id",id).maybeSingle();
+    if(readError||!target)return json({error:"Konto nicht gefunden."},404);
+    if(target.role==="SUPERADMIN"){
+     const {count,error:countError}=await db.from("ebelu_user_accounts").select("id",{count:"exact",head:true}).eq("role","SUPERADMIN").eq("is_active",true);
+     if(countError)return json({error:"Superadmin-Konten konnten nicht geprüft werden."},500);
+     if(target.is_active&&(count||0)<=1)return json({error:"Das letzte aktive Superadmin-Konto kann nicht gelöscht werden."},409);
+    }
+    const {error}=await db.from("ebelu_user_accounts").delete().eq("id",id);
+    if(error)return json({error:"Konto konnte nicht gelöscht werden."},500);
+    await securityLog(auth.account,"account_deleted",req,true,{target_user_id:id,username:target.username,role:target.role});
+    return json({success:true});
    }
    if(action==="superadmin-password-reset"){
     const id=String(body.id||""),password=String(body.password||"");if(!/^[0-9a-f-]{36}$/i.test(id)||password.length<12||password.length>128)return json({error:"Konto oder neues Passwort prüfen."},400);if(id===auth.account.id)return json({error:"Nutze für dein eigenes Konto die Zugangsdaten-Einstellungen."},409);
@@ -694,11 +705,11 @@ Deno.serve(async(req)=>{
    return json({message:data});
   }
   if(action==="admin-list"){
-   const [{data:issues,error:ie},{data:vouchers,error:ve}]=await Promise.all([
-    db.from("ebelu_issues").select("id,title,edition_number,description,published,created_at").order("edition_number",{ascending:false}),
-    db.from("ebelu_vouchers").select("id,redeemed_at,revoked_at,created_at").order("created_at",{ascending:false}).limit(200)
-   ]);
-   if(ie||ve)return json({error:"Verwaltungsdaten konnten nicht geladen werden."},500);
+   const {data:issues,error:ie}=await db.from("ebelu_issues").select("id,title,edition_number,description,published,created_at").order("edition_number",{ascending:false});
+   if(ie)return json({error:"Ausgaben konnten nicht geladen werden."},500);
+   if(auth.account.role!=="SUPERADMIN")return json({issues,vouchers:[]});
+   const {data:vouchers,error:ve}=await db.from("ebelu_vouchers").select("id,redeemed_at,revoked_at,created_at").order("created_at",{ascending:false}).limit(200);
+   if(ve)return json({error:"Gutscheine konnten nicht geladen werden."},500);
    return json({issues,vouchers});
   }
   if(action==="admin-upload"&&form){
