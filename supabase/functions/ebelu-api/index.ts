@@ -56,7 +56,7 @@ async function securityLog(account:Record<string,unknown>|null,event:string,req:
 }
 function roleCan(action:string,role:string){
  if(role==="SUPERADMIN")return true;
- if(role==="LEHRER")return ["admin-messages","admin-message-status","calendar-list","chat-list","chat-send"].includes(action);
+ if(role==="LEHRER")return ["admin-messages","admin-message-status"].includes(action);
  if(role==="ADMIN")return [
   "admin-documents-sync",
   "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
