@@ -92,7 +92,7 @@ $("credential-change-form")?.addEventListener("submit",async e=>{e.preventDefaul
 function showCredentialOnly(){const toolbar=document.querySelector(".admin-toolbar"),tabs=document.querySelector(".admin-tabs");if(toolbar)toolbar.hidden=true;if(tabs)tabs.hidden=true;$("admin-stats").hidden=true;document.querySelectorAll(".admin-section").forEach(el=>el.hidden=true);$("admin-account-settings").hidden=true;$("own-user-messages").hidden=true;$("credential-change").classList.remove("hidden")}
 function showAdminPanels(){const toolbar=document.querySelector(".admin-toolbar"),tabs=document.querySelector(".admin-tabs");if(toolbar)toolbar.hidden=false;if(tabs)tabs.hidden=false;$("admin-stats").hidden=false;document.querySelectorAll(".admin-section").forEach(el=>el.hidden=false);$("admin-account-settings").hidden=false;$("own-user-messages").hidden=false}
 function applyRoleUi(){
- const role=adminUser?.role||"";document.body.dataset.role=role;const hubLink=$("redaktionszentrale-link");if(hubLink)hubLink.hidden=!["SUPERADMIN","ADMIN"].includes(role);
+ const role=adminUser?.role||"";document.body.dataset.role=role;const hubLink=$("redaktionszentrale-link");if(hubLink)hubLink.hidden=!["SUPERADMIN","ADMIN"].includes(role);const hubLink=$("redaktionszentrale-link");if(hubLink)hubLink.hidden=!["SUPERADMIN","ADMIN"].includes(role);
  $("own-user-messages").hidden=role==="SUPERADMIN"||role==="LEHRER";
  document.querySelectorAll(".superadmin-only").forEach(el=>el.hidden=role!=="SUPERADMIN");
  const adminBlocked=["vouchers","universal-codes","requests","applications","people","member-access","accounts","security","direct-messages"];
