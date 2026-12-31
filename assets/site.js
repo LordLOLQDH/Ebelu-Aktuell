@@ -469,23 +469,3 @@ async function restoreAdminSession(){if(!adminSession||!$("login-box"))return;tr
   viewer.classList.add("is-open");large.src=img.currentSrc||img.src;large.alt=img.alt||"Vergrößerte Ansicht";document.body.style.overflow="hidden";haptic(true);
  });
 })();
-
-
-/* ===== BIG FUN: a cheeky animated newspaper that dashes across the screen ===== */
-(()=>{
- if(window.__ebeluChaosReady||document.body.classList.contains("admin-page"))return;
- window.__ebeluChaosReady=true;
- const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
- const runner=document.createElement("div");runner.className="ea-chaos-runner";runner.setAttribute("role","button");runner.tabIndex=0;runner.setAttribute("aria-label","Eilmeldung anklicken für eine Überraschung");
- runner.innerHTML='<span class="ea-chaos-icon" aria-hidden="true">🗞️</span><span><strong>ACHTUNG, SCHULWELT!</strong><small>Eine Zeitung hat gerade ihren eigenen Kopf.</small></span>';
- const close=document.createElement("button");close.className="ea-chaos-close";close.type="button";close.textContent="×";close.setAttribute("aria-label","Animation schließen");runner.append(close);document.body.append(runner);
- const toast=document.createElement("div");toast.className="ea-chaos-toast";toast.setAttribute("aria-live","polite");document.body.append(toast);
- let timer=null,toastTimer=null,disabled=false;
- const jokes=["Breaking: Der Pausengong hat heute frei. Vertretung: ein sehr motivierter Toaster.","Eilmeldung: Diese Website hat gerade kurz die Kontrolle übernommen.","Sensation: Jemand hat „nur fünf Minuten“ gesagt. Es wurden 47.","Live aus dem Lehrerzimmer: Der Drucker hat wieder eigene Pläne.","Wissenschaft bestätigt: Hausaufgaben verschwinden nicht durch Anstarren."];
- const confetti=()=>{if(reduced)return;for(let i=0;i<34;i++){const p=document.createElement("i");p.className="ea-confetti";p.style.left=(Math.random()*100)+"vw";p.style.setProperty("--drift",(Math.random()*220-110)+"px");p.style.setProperty("--fall",(1.2+Math.random()*1.5)+"s");p.style.setProperty("--spin",(Math.random()*360)+"deg");p.style.background=["#0866ad","#ffdf45","#ff6b6b","#62c99a","#a78bfa"][i%5];document.body.append(p);setTimeout(()=>p.remove(),3000)}};
- const surprise=()=>{toast.textContent=jokes[Math.floor(Math.random()*jokes.length)];toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),4300);confetti();try{navigator.vibrate?.([20,30,15])}catch{}};
- const fly=()=>{if(disabled||document.hidden)return;runner.classList.remove("go");void runner.offsetWidth;runner.classList.add("go");setTimeout(()=>runner.classList.remove("go"),6000)};
- runner.addEventListener("click",e=>{if(e.target===close)return;surprise()});runner.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();surprise()}});
- close.addEventListener("click",e=>{e.stopPropagation();disabled=true;runner.classList.remove("go");clearInterval(timer)});
- if(!reduced){timer=setInterval(fly,26000);setTimeout(fly,9000)}
-})();
