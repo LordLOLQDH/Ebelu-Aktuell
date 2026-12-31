@@ -282,8 +282,9 @@ Deno.serve(async(req)=>{
     const {data:target}=await db.from("ebelu_user_accounts").select("id,role,is_active,username").eq("id",id).maybeSingle();if(!target)return json({error:"Konto nicht gefunden."},404);
     if(id===auth.account.id&&(!active||role!=="SUPERADMIN"))return json({error:"Du kannst dein eigenes Superadmin-Konto hier nicht sperren oder herabstufen."},409);
     if(target.role==="SUPERADMIN"&&(!active||role!=="SUPERADMIN")){const {count}=await db.from("ebelu_user_accounts").select("id",{count:"exact",head:true}).eq("role","SUPERADMIN").eq("is_active",true);if((count||0)<=1)return json({error:"Das letzte aktive Superadmin-Konto kann nicht deaktiviert oder herabgestuft werden."},409);}
-    const changes:Record<string,unknown>={username,role,is_active:active,person_id:personId,updated_at:new Date().toISOString()};if(target.username!==username||target.role!==role)changes.must_change_credentials=true;const {error}=await db.from("ebelu_user_accounts").update(changes).eq("id",id);if(error)return json({error:"Konto konnte nicht aktualisiert werden."},409);
-    if(!active)await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,"account_updated",req,true,{target_user_id:id,role,is_active:active});return json({success:true});
+    const roleChanged=target.role!==role,usernameChanged=target.username!==username;
+    const changes:Record<string,unknown>={username,role,is_active:active,person_id:personId,updated_at:new Date().toISOString()};if(usernameChanged||roleChanged)changes.must_change_credentials=true;const {error}=await db.from("ebelu_user_accounts").update(changes).eq("id",id);if(error)return json({error:"Konto konnte nicht aktualisiert werden."},409);
+    if(!active||roleChanged)await db.from("ebelu_user_sessions").delete().eq("user_id",id);await securityLog(auth.account,roleChanged?"account_role_changed":"account_updated",req,true,{target_user_id:id,previous_role:target.role,role,is_active:active});return json({success:true,role_changed:roleChanged});
    }
    if(action==="superadmin-user-delete"){
     const id=String(body.id||"");
