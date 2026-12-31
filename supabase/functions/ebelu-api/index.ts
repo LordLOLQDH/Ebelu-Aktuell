@@ -194,7 +194,7 @@ Deno.serve(async(req)=>{
     if(error)return json({error:"Zugangsdaten konnten nicht geändert werden."},500);await securityLog(auth.account,"credentials_changed",req,true);return json({success:true,username,role:auth.account.role,must_change_credentials:false});
    }
    if(action==="user-profile-update"){
-    const name=String(body.display_name||"").trim().replace(/\\s+/g," ");
+    const name=String(body.display_name||"").trim().replace(/\s+/g," ");
     if(name.length<2||name.length>100)return json({error:"Der Anzeigename muss 2 bis 100 Zeichen lang sein."},400);
     let personId=auth.account.person_id;
     if(personId){
