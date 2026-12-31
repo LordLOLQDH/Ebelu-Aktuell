@@ -14,7 +14,11 @@ jobs:
         with:
           node-version: 20
       - name: Check shared site JavaScript
-        run: node --check assets/site.js
+        run: |
+          node --check assets/site.js
+          node --check assets/redaktionszentrale.js
+          node --check assets/rubriken.js
+          node --check assets/rubriken-admin.js
       - name: Check inline member portal JavaScript
         run: |
           python - <<'PY'
