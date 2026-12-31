@@ -60,7 +60,7 @@ function roleCan(action:string,role:string){
  if(role==="ADMIN")return [
   "admin-documents-sync",
   "admin-issue-delete","admin-issue-update","admin-list","admin-message-delete","admin-message-status","admin-messages","admin-publish",
-  "calendar-list","calendar-create","calendar-update","calendar-delete","chat-list","chat-send","chat-delete","frohe-admin-list","frohe-review","frohe-delete",
+  "calendar-list","calendar-create","calendar-update","calendar-delete","chat-list","chat-send","chat-delete","frohe-admin-list","frohe-review","frohe-delete","frohe-restore","frohe-purge",
   "admin-push-preferences","admin-push-status","admin-push-subscribe","admin-push-test","admin-push-unsubscribe","admin-upload"
  ].includes(action);
  return false;
@@ -503,7 +503,7 @@ Deno.serve(async(req)=>{
    return json({success:true,message:"Danke! Dein Satz wurde an die Redaktion gesendet und wird vor einer möglichen Veröffentlichung geprüft."},201);
   }
   if(action==="frohe-public-list"){
-   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,author_name,is_anonymous,published_at").eq("status","approved").order("published_at",{ascending:false}).limit(1);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,author_name,is_anonymous,published_at").eq("status","approved").is("deleted_at",null).order("published_at",{ascending:false}).limit(1);
    if(error)return json({sentences:[]});
    return json({sentences:data||[]});
   }
@@ -556,14 +556,28 @@ Deno.serve(async(req)=>{
    if(error||!data)return json({error:"Termin konnte nicht gelöscht werden."},404);return json({success:true});
   }
   if(action==="frohe-admin-list"){
-   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,author_name,is_anonymous,status,submitted_at,published_at").order("submitted_at",{ascending:false}).limit(300);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,author_name,is_anonymous,status,submitted_at,published_at,deleted_at").order("submitted_at",{ascending:false}).limit(300);
    if(error)return json({error:"Einsendungen konnten nicht geladen werden."},500);return json({submissions:data||[]});
   }
   if(action==="frohe-delete"){
    const id=String(body.id||"");
    if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Einsendung."},400);
-   const {data,error}=await db.from("ebelu_frohe_botschaften").delete().eq("id",id).select("id").maybeSingle();
-   if(error||!data)return json({error:"Einsendung konnte nicht gelöscht werden."},404);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").update({deleted_at:new Date().toISOString()}).eq("id",id).is("deleted_at",null).select("id").maybeSingle();
+   if(error||!data)return json({error:"Einsendung konnte nicht in den Papierkorb verschoben werden."},404);
+   return json({success:true});
+  }
+  if(action==="frohe-restore"){
+   const id=String(body.id||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Einsendung."},400);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").update({deleted_at:null}).eq("id",id).not("deleted_at","is",null).select("id").maybeSingle();
+   if(error||!data)return json({error:"Einsendung konnte nicht wiederhergestellt werden."},404);
+   return json({success:true});
+  }
+  if(action==="frohe-purge"){
+   const id=String(body.id||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Einsendung."},400);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").delete().eq("id",id).not("deleted_at","is",null).select("id").maybeSingle();
+   if(error||!data)return json({error:"Einsendung konnte nicht endgültig gelöscht werden."},404);
    return json({success:true});
   }
   if(action==="frohe-review"){
