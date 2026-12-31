@@ -496,13 +496,13 @@ Deno.serve(async(req)=>{
    if(!await limited("frohe-botschaft",req))return json({error:"Bitte warte kurz, bevor du einen weiteren Satz einsendest."},429);
    const sentence=String(body.sentence||"").trim().replace(/\s+/g," ");
    if(sentence.length<2||sentence.length>240)return json({error:"Dein Satz muss zwischen 2 und 240 Zeichen lang sein."},400);
-   const {error}=await db.from("ebelu_frohe_botschaften").insert({sentence,ip_hash:await sha(clientKey(req))});
+   const {error}=await db.from("ebelu_frohe_botschaften").insert({sentence,author_name:body.is_anonymous===true?null:String(body.author_name||"").trim().slice(0,60)||null,is_anonymous:body.is_anonymous===true,ip_hash:await sha(clientKey(req))});
    if(error)return json({error:"Dein Satz konnte gerade nicht gespeichert werden."},503);
    await sendAdminPush("messages","Neue Frohe Botschaft","Ein neuer Satz wartet auf redaktionelle Prüfung.","./admin.html");
    return json({success:true,message:"Danke! Dein Satz wurde an die Redaktion gesendet und wird vor einer möglichen Veröffentlichung geprüft."},201);
   }
   if(action==="frohe-public-list"){
-   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,published_at").eq("status","approved").order("published_at",{ascending:false}).limit(8);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,author_name,is_anonymous,published_at").eq("status","approved").order("published_at",{ascending:false}).limit(1);
    if(error)return json({sentences:[]});
    return json({sentences:data||[]});
   }
@@ -555,7 +555,7 @@ Deno.serve(async(req)=>{
    if(error||!data)return json({error:"Termin konnte nicht gelöscht werden."},404);return json({success:true});
   }
   if(action==="frohe-admin-list"){
-   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,status,submitted_at,published_at").order("submitted_at",{ascending:false}).limit(300);
+   const {data,error}=await db.from("ebelu_frohe_botschaften").select("id,sentence,author_name,is_anonymous,status,submitted_at,published_at").order("submitted_at",{ascending:false}).limit(300);
    if(error)return json({error:"Einsendungen konnten nicht geladen werden."},500);return json({submissions:data||[]});
   }
   if(action==="frohe-review"){
