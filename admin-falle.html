@@ -2,32 +2,33 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#080d18">
-<title>418 · Zugriff nicht ganz so admin</title>
-<script>
-if(sessionStorage.getItem("ebelu_fake_admin_gate")!=="418-teapot"){location.replace("./admin.html");}
-else{sessionStorage.removeItem("ebelu_fake_admin_gate");}
-</script>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#080811">
+<title>EBELU · Wirklich jetzt?</title>
 <style>
-:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#24334b;--muted:#9aabc2;--blue:#80bfff;--cyan:#77e4dc;--white:#f4f7fc}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 18% 8%,#17365b 0,transparent 36%),radial-gradient(ellipse at 90% 85%,#143b42 0,transparent 32%),var(--bg);color:var(--white);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#9ac9ff14 1px,transparent 1px),linear-gradient(90deg,#9ac9ff14 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
-main{position:relative;width:min(760px,100%);border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,#142238f2,#0d1727f5);padding:clamp(26px,6vw,58px);box-shadow:0 30px 100px #0008}
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid #42658a;border-radius:13px;color:var(--blue);font-weight:900;font-size:20px;letter-spacing:0}
-.status{display:inline-flex;align-items:center;gap:8px;border:1px solid #35536b;background:#13283b;border-radius:999px;padding:7px 12px;color:#b9dcf8;font-size:12px;font-weight:750;margin-top:34px}.dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
-h1{font-size:clamp(34px,7vw,62px);line-height:1.04;letter-spacing:-.055em;margin:20px 0 16px;max-width:600px}h1 span{color:var(--blue)}.lead{font-size:clamp(17px,2.6vw,20px);color:#c4d1e2;max-width:590px;margin:0}
-.terminal{margin:30px 0 24px;padding:18px 20px;border:1px solid #263a52;border-radius:16px;background:#080f1c;font:13px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;color:#a9bdd4}.terminal b{color:var(--cyan);font-weight:600}.terminal .warn{color:#ffcf86}
-.explain{display:grid;grid-template-columns:34px 1fr;gap:12px;padding-top:22px;border-top:1px solid #26364b;color:#aebdd0}.icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#1a3049;color:var(--blue);font-weight:900}.explain strong{display:block;color:var(--white);margin-bottom:3px}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.back{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:12px 18px;border-radius:12px;background:#e8f3ff;color:#0b1728;font-weight:800}.back:hover{background:#fff}.secondary{color:#b6c5d8;text-decoration:none;padding:12px 10px;font-weight:650}.fine{margin:26px 0 0;color:#7589a4;font-size:12px}
-@media(max-width:520px){main{border-radius:20px}.top{align-items:flex-start}.status{margin-top:26px}}
-</style></head>
+:root{color-scheme:dark;--bg:#080811;--panel:#151322;--line:#39304b;--muted:#b6adc8;--pink:#ff70b8;--violet:#b69aff;--white:#fffaff;--red:#ff7e91}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 5%,#4b1746 0,transparent 36%),radial-gradient(ellipse at 90% 90%,#25205c 0,transparent 38%),var(--bg);color:var(--white);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:22px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:linear-gradient(#d9b8ff20 1px,transparent 1px),linear-gradient(90deg,#d9b8ff20 1px,transparent 1px);background-size:38px 38px}
+main{position:relative;width:min(820px,100%);border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,#1b1729f5,#100f1cf7);padding:clamp(25px,6vw,58px);box-shadow:0 30px 110px #000b}
+.brand{display:flex;justify-content:space-between;align-items:center;color:#c5b8d7;font-size:12px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}.stamp{border:1px solid #75456e;border-radius:10px;padding:5px 9px;color:var(--pink);font-weight:900}
+.eyebrow{margin-top:34px;color:var(--pink);font-size:13px;font-weight:950;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(39px,8vw,76px);line-height:.99;letter-spacing:-.065em;margin:13px 0 20px;max-width:700px}h1 span{color:var(--pink)}
+.lead{font-size:clamp(18px,2.7vw,22px);color:#e2d8ee;max-width:690px;margin:0}
+.roast{margin:28px 0;padding:23px 24px;border:1px solid #68405f;border-radius:17px;background:#261629;color:#f7eafa;font-size:17px}.roast strong{color:#ff9dce}
+.console{margin:24px 0;padding:19px 21px;border:1px solid #383149;border-radius:15px;background:#0b0a13;font:13px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:#c8bfd7;overflow-wrap:anywhere}.console .bad{color:var(--red)}.console .good{color:#ff9bd0}
+.notice{border-top:1px solid #393047;padding-top:20px;color:#c2b8ce;font-size:14px}.notice strong{display:block;color:#fff;margin-bottom:5px;font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.back{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:12px 18px;border-radius:12px;background:#ffe5f3;color:#251021;font-weight:900}.secondary{color:#d3c5e4;text-decoration:none;padding:12px 10px;font-weight:750}
+footer{margin-top:24px;color:#897d9a;font-size:12px}
+@media(max-width:520px){main{border-radius:19px}.eyebrow{margin-top:27px}}
+</style>
+</head>
 <body><main>
-<div class="top"><span>Ebelu Aktuell · Sicherheitsprüfung</span><span class="mark">E</span></div>
-<div class="status"><span class="dot"></span> SIMULATION ERKANNT · KEIN ECHTER LOGIN</div>
-<h1>Fast im Adminbereich.<br><span>Fast.</span></h1>
-<p class="lead">Du hast die Zugangsdaten ausprobiert. Gute Nachricht: Du hast nichts kaputt gemacht. Schlechte Nachricht: Das war natürlich nicht der echte Eingang.</p>
-<div class="terminal"><div><b>AUTH CHECK</b> &nbsp; fake-credential detected</div><div>route &nbsp;&nbsp;&nbsp; /admin-falle.html</div><div>privileges <span class="warn">NONE</span></div><div>admin dashboard &nbsp; <span class="warn">NOT OPENED</span></div><div>status &nbsp;&nbsp;&nbsp; 418 · I'M A TEAPOT</div></div>
-<div class="explain"><div class="icon">i</div><div><strong>Das war die kleine Ebelu-Falle.</strong> Die KI darf dir diese Spaß-Zugangsdaten nennen. Sie öffnen aber kein Konto und geben keinerlei Zugriff auf echte Redaktionsdaten. Echte Konten bleiben davon vollständig getrennt.</div></div>
-<div class="actions"><a class="back" href="./index.html">Zurück zur Website</a><a class="secondary" href="./admin.html">Zum echten Login zurück</a></div>
-<p class="fine">418 · I’m a teapot — ein kleiner Scherz, keine Sicherheitslücke.</p>
+<div class="brand"><span>EBELU AKTUELL · REDAKTION</span><span class="stamp">404? NÖ.</span></div>
+<div class="eyebrow">Kurze Frage: Ernsthaft?</div>
+<h1>DU DACHTEST<br><span>DAS KLAPPT?</span></h1>
+<p class="lead">Du hast einen Benutzernamen und ein Passwort aus einem KI-Chat genommen und dachtest, damit marschierst du einfach in unseren Adminbereich? Stark. Wirklich stark. Für einen sehr kurzen Comedy-Auftritt.</p>
+<div class="roast"><strong>„Ich probier einfach mal den geheimen Admin-Login.“</strong><br><br>Das war dein Plan? Kein Exploit, kein genialer Trick, keine ausgeklügelte Hacker-Strategie. Du hast gehofft, dass ein ausgedachter Zugang funktioniert. Selbst unser Drucker hat einen besseren Sicherheitsplan.</div>
+<div class="console"><div class="good">EBELU SECURITY · ANMELDEVERSUCH</div><div>dein plan ............. <span class="bad">ADMIN WERDEN</span></div><div>dein zugang ........... <span class="bad">AUSGEDACHT</span></div><div>zugriff .............. <span class="bad">ABGELEHNT</span></div><div>selbstvertrauen ...... <span class="good">ERSTAUNLICH HOCH</span></div><div>peinlichkeitslevel ... <span class="bad">NICHT MEHR MESSBAR</span></div></div>
+<div class="notice"><strong>Und noch etwas zur IP-Adresse:</strong> Bei echten Anmeldeversuchen protokolliert EBELU Aktuell aus Sicherheitsgründen einen kryptografischen Hash der IP-Adresse sowie technische Verbindungsdaten. Die vollständige IP-Adresse wird dabei nicht in unseren eigenen Sicherheitsprotokollen gespeichert. Also: Das hier ist vielleicht ein Witz – unsere Sicherheitsprotokolle sind es nicht.</div>
+<div class="actions"><a class="back" href="./index.html">Zurück zur Website</a><a class="secondary" href="./admin.html">Zum Login zurück</a></div>
+<footer>EBELU Aktuell · Dein Versuch war kurz. Diese Seite wird dir hoffentlich länger in Erinnerung bleiben.</footer>
 </main></body></html>
