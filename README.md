@@ -243,12 +243,14 @@ Die Lehreransicht darf nur den Bereich Kontakt-Nachrichten zeigen. Andere Tabs u
 
 ## 8. KI- und Informationsbereich
 
-Der KI-Bereich soll als hilfreiche Informations- und Recherchehilfe für die Schulgemeinschaft dienen.
+Der KI-Bereich ist als hilfreiche Informations- und Recherchehilfe für die Schulgemeinschaft umgesetzt. Die Systemanweisung wird serverseitig in `supabase/functions/ebelu-api/index.ts` gepflegt. Bei jeder Anfrage werden die neuesten veröffentlichten Ausgaben-Metadaten sowie aktuelle Nachrichtenquellen eingebunden. Zusätzlich erhält die KI die aktuell veröffentlichten Einordnungen der Gerüchteküche und die freigegebenen Fragen und Antworten aus „Frag Jakob“ direkt aus Supabase. Es werden ausschließlich öffentliche, freigegebene Inhalte in diesen Kontext übernommen; unbearbeitete Einsendungen, interne Notizen, Namen von Einsendenden und Admin-Daten gehören nicht in den KI-Kontext.
 
-Zielumfang:
+Die KI soll:
 - Fragen zu EBELU Aktuell und zum Magazin beantworten,
 - Informationen aus freigegebenen EBELU-Quellen und Dokumenten berücksichtigen,
 - auf Leitbild, FAQ, Unterricht und weitere offizielle EBELU-Seiten verweisen,
+- die Gerüchteküche als redaktionell geprüften Faktencheck erklären und nur veröffentlichte Einordnungen wiedergeben,
+- erklären, dass Fragen an Jakob anonym oder mit Namen eingesendet und erst nach Antwort und redaktioneller Freigabe veröffentlicht werden,
 - bei Bedarf aktuelle externe Informationen recherchieren,
 - Quellen und Unsicherheiten klar kenntlich machen,
 - keine privaten Kontodaten, Nachrichten, Logs oder nicht freigegebenen Admininhalte ausgeben.
@@ -274,6 +276,8 @@ Wichtige Projektpfade:
 - `gutscheine.html` – Gutscheinbereich
 - `docs.html` – Dokumente und Informationen
 - `assets/site.js` – Frontend-Logik
+- `assets/rubriken.js` – öffentliche Formulare und Anzeige der Community-Rubriken
+- `assets/geruechte-jakob.js` – Einsende- und Verwaltungslogik für Gerüchteküche und Frag Jakob
 - `assets/site.css` – Gestaltung
 - `supabase/functions/ebelu-api/index.ts` – Backend-API und serverseitige Berechtigungsprüfung
 
@@ -314,13 +318,19 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Superadmin-Bereich für Konten, Rollen, Sitzungen und Sicherheitsprotokolle.
 - Serverseitige Rollenkontrolle für Admin- und Lehreraktionen.
 - Lehrerzugriff auf Kontakt-Nachrichten und deren Status.
+- Lehrkräfte sehen bei „Frag Jakob“ nur offene, noch nicht beantwortete Fragen und können Antworten einreichen. Sie können keine Antworten selbst veröffentlichen.
+- ADMIN und SUPERADMIN verwalten Gerüchteküchen-Einsendungen und prüfen bzw. veröffentlichen Antworten von Jakob.
+- Lehrerzugriff auf offene Fragen aus „Frag Jakob“ und die Möglichkeit, Antworten einzureichen; die Veröffentlichung bleibt der Redaktion vorbehalten.
 - Öffentlicher Mitgliederbereich mit Profil, Interessen, Empfehlungen, Lesezeichen, Mitteilungen und Ideen.
 - Trennung der Listen für Team/Lehrkräfte und normale Mitglieder in der Adminoberfläche.
 - Team-, Lehrkräfte- und Mitgliederprofile.
 - Ausgabenarchiv, PDF-Upload und Veröffentlichung.
 - Gutschein- und Gutscheinanfrage-Funktionen.
 - Kontakt- und Bewerbungsformulare.
+- Gerüchteküche: anonyme oder namentliche Hinweise werden serverseitig gespeichert, redaktionell geprüft und erst mit einer Einstufung als wahr, falsch oder ungeklärt öffentlich angezeigt.
+- Frag Jakob: anonyme oder namentliche Schülerfragen werden gespeichert; Jakob Sommer kann als Lehrkraft antworten, die Redaktion prüft und veröffentlicht freigegebene Antworten.
 - Push-Benachrichtigungen und Dokumenten-Synchronisation als bestehende Adminfunktionen.
+- Moderations- und Veröffentlichungsaktionen für die Gerüchteküche sowie die redaktionelle Freigabe von Antworten bei „Frag Jakob“.
 
 ### Weiter zu prüfen und zu vervollständigen
 - Vollständige Browsertests mit je einem Konto aller vier Rollen.
@@ -346,6 +356,7 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 10. UI-Änderungen müssen auf kleinen Bildschirmen funktionieren und den bestehenden Stil bewahren.
 11. Vor einem Deploy Syntax und betroffene Funktionen prüfen; nach einem Deploy die Funktion und die relevanten Datenbankabfragen verifizieren.
 12. Nicht getestete Funktionen als „in Prüfung“ dokumentieren, nicht als fertig behaupten.
+13. Bei jedem Funktionsupdate die KI-Wissensbasis/Systemanweisung, `docs.html`, `README.md` und – bei technischen Änderungen – `technik-sicherheit.html` synchron aktualisieren.
 
 ---
 
