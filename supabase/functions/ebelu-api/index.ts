@@ -213,6 +213,30 @@ Deno.serve(async(req)=>{
     await securityLog(auth.account,"display_name_changed",req,true,{person_id:personId});
     return json({success:true,display_name:name});
    }
+   if(action==="chat-list"){
+    if(!["SUPERADMIN","ADMIN"].includes(auth.account.role))return json({error:"Der Redaktionschat ist nur für die Redaktion verfügbar."},403);
+    const {data,error}=await db.from("ebelu_internal_chat_messages").select("id,sender_user_id,sender_name,message,created_at,edited_at").order("created_at",{ascending:false}).limit(100);
+    if(error)return json({error:"Chat konnte nicht geladen werden."},500);
+    return json({messages:(data||[]).reverse(),user_id:auth.account.id});
+   }
+   if(action==="chat-send"){
+    if(!["SUPERADMIN","ADMIN"].includes(auth.account.role))return json({error:"Der Redaktionschat ist nur für die Redaktion verfügbar."},403);
+    if(!await limited("editorial-chat",req))return json({error:"Du sendest gerade zu schnell. Bitte kurz warten."},429);
+    const message=String(body.message||"").trim();
+    if(message.length<1||message.length>2000)return json({error:"Nachricht muss 1 bis 2000 Zeichen lang sein."},400);
+    const {data,error}=await db.from("ebelu_internal_chat_messages").insert({sender_user_id:auth.account.id,sender_name:String(auth.account.username||"Redaktion").slice(0,100),message}).select("id,sender_user_id,sender_name,message,created_at,edited_at").single();
+    if(error)return json({error:"Nachricht konnte nicht gesendet werden."},500);
+    return json({success:true,message:data},201);
+   }
+   if(action==="chat-delete"){
+    if(!["SUPERADMIN","ADMIN"].includes(auth.account.role))return json({error:"Keine Berechtigung."},403);
+    const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Nachricht."},400);
+    let q=db.from("ebelu_internal_chat_messages").delete().eq("id",id);
+    if(auth.account.role!=="SUPERADMIN")q=q.eq("sender_user_id",auth.account.id);
+    const {data,error}=await q.select("id").maybeSingle();
+    if(error||!data)return json({error:"Nachricht konnte nicht gelöscht werden."},404);
+    return json({success:true});
+   }
    if(action==="user-message-read"){
     const id=String(body.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Ungültige Nachricht."},400);
     const {data,error}=await db.from("ebelu_user_messages").update({is_read:true,read_at:new Date().toISOString()}).eq("id",id).eq("recipient_user_id",auth.account.id).select("id").maybeSingle();
