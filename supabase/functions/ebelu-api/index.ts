@@ -573,12 +573,12 @@ Deno.serve(async(req)=>{
   }
   if(action==="jakob-submit"){
    if(!await limited("jakob-submit",req))return json({error:"Bitte warte kurz, bevor du eine weitere Frage einsendest."},429);
-   const question=String(body.question||"").trim().replace(/\s+/g," "),isAnonymous=body.is_anonymous===true,authorName=String(body.author_name||"").trim();
+   const question=String(body.question||"").trim().replace(/\s+/g," "),isAnonymous=body.is_anonymous===true,authorName=String(body.author_name||"").trim(),isConfidential=body.is_confidential===true;
    if(question.length<5||question.length>1200)return json({error:"Bitte schreibe zwischen 5 und 1.200 Zeichen."},400);
    if(!isAnonymous&&(authorName.length<2||authorName.length>60))return json({error:"Bitte gib einen Namen ein oder wähle anonym."},400);
-   const {error}=await db.from("ebelu_jakob_questions").insert({question,author_name:isAnonymous?null:authorName,is_anonymous:isAnonymous});
+   const {error}=await db.from("ebelu_jakob_questions").insert({question,author_name:isAnonymous?null:authorName,is_anonymous:isAnonymous,is_confidential:isConfidential});
    if(error){console.error("Frag Jakob submit failed",error);return json({error:"Deine Frage konnte gerade nicht gespeichert werden."},503);}
-   await sendAdminPush("messages","Neue Frage an Jakob","Eine neue Frage wartet auf Prüfung.","./admin.html");return json({success:true},201);
+   await sendAdminPush("messages",isConfidential?"Vertrauliche Frage an Jakob":"Neue Frage an Jakob",isConfidential?"Eine vertrauliche Frage wartet auf die Lehrkraft.":"Eine neue Frage wartet auf Prüfung.","./admin.html");return json({success:true},201);
   }
   if(action==="jakob-public-list"){
    const {data,error}=await db.from("ebelu_jakob_questions").select("id,question,answer,author_name,is_anonymous,answered_at,published_at").eq("status","published").is("deleted_at",null).order("published_at",{ascending:false}).limit(12);
