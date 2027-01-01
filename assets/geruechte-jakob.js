@@ -21,7 +21,7 @@ function setupPublicForm(kind){
  sync();
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(!form.reportValidity())return;
-  const isConfidential=!!confidential?.checked,named=isConfidential||form.querySelector('input[name="'+identityName+'"]:checked')?.value==="named",isAnonymous=!isConfidential&&!named,author_name=named?nameInput.value.trim():"",contactValue=contactMethod?.value.trim()||"",contact_email=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactValue)?contactValue.toLowerCase():"",contact_phone=contactValue&&!contact_email?contactValue:"";
+  const isConfidential=!!confidential?.checked,named=isConfidential||form.querySelector('input[name="'+identityName+'"]:checked')?.value==="named",isAnonymous=!isConfidential&&!named,author_name=named?nameInput.value.trim():"",contactValue=contactMethod?.value.trim()||"",contact_email=/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(contactValue)?contactValue.toLowerCase():"",contact_phone=contactValue&&!contact_email?contactValue:"";
   const allow_publication=isConfidential&&form.querySelector('input[name="jakob-publication"]:checked')?.value==="yes";
   const publish_anonymously=allow_publication?form.querySelector('input[name="jakob-publish-identity"]:checked')?.value!=="named":true;
   if(named&&author_name.length<2){feedback.textContent="Bitte gib deinen Namen mit mindestens 2 Zeichen ein.";return}
