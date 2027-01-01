@@ -368,10 +368,10 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 ## Frag Jakob – Rollen und Vertraulichkeit
 
 - Ohne „Vertraulich“ kann eine Frage anonym oder mit Namen eingesendet werden. Bei vertraulichen Fragen ist der Name Pflicht.
-- Bei vertraulichen Fragen ist mindestens eine Kontaktmöglichkeit (E-Mail oder Telefonnummer) Pflicht, damit Jakob Sommer persönlich antworten kann.
+- Bei vertraulichen Fragen ist nur der Name erforderlich. Jakob Sommer kann bei Bedarf über itslearning Kontakt aufnehmen; E-Mail-Adresse und Telefonnummer werden nicht abgefragt.
 - Kontaktdaten vertraulicher Fragen werden ausschließlich an Konten mit Rolle `LEHRER` ausgeliefert. ADMIN und SUPERADMIN erhalten diese Datensätze und Kontaktdaten nicht.
 - Bei vertraulichen Fragen entscheidet die einsendende Person ausdrücklich, ob Frage und Antwort auf der Website erscheinen dürfen. Ohne Zustimmung bleibt alles intern.
 - Bei erteilter Veröffentlichungserlaubnis wird zusätzlich festgelegt, ob der Name anonymisiert oder zusammen mit der Frage veröffentlicht werden darf. Kontaktdaten werden niemals veröffentlicht.
 - Nur LEHRER kann vertrauliche Fragen beantworten und – ausschließlich bei vorliegender Zustimmung – veröffentlichen. Normale Fragen werden weiterhin vom Admin-Team redaktionell freigegeben.
-- Die Felder `contact_email`, `contact_phone`, `allow_publication` und `publish_anonymously` werden in `ebelu_jakob_questions` gespeichert; die API gibt Kontaktdaten nur an LEHRER zurück.
+- Die Einwilligungsfelder `allow_publication` und `publish_anonymously` werden in `ebelu_jakob_questions` gespeichert. Ältere Kontaktfelder bleiben aus Kompatibilitätsgründen vorhanden, werden im aktuellen Formular aber nicht abgefragt.
 - Frag-Jakob-Fragen werden beim Entfernen endgültig aus der Datenbank gelöscht; es gibt keine wiederherstellbaren Soft-Deletes.
