@@ -247,7 +247,19 @@ Deno.serve(async(req)=>{
   if(["user-change-credentials","user-profile-update","user-logout","user-data","member-data","member-idea-submit","user-message-read","member-preferences-save","member-bookmark-add","member-bookmark-remove","chat-list","chat-send","chat-delete"].includes(action)){
    const auth=await userSession(req);if(!auth)return json({error:"Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."},401);
    if(auth.account.must_change_credentials&&action!=="user-change-credentials"&&action!=="user-logout"&&action!=="user-data")return json({error:"Bitte ändere zuerst deinen Benutzernamen und dein Passwort."},403);
-   if(action==="user-data")return json({user:{id:auth.account.id,username:auth.account.username,role:auth.account.role,must_change_credentials:auth.account.must_change_credentials,person_id:auth.account.person_id}});
+   if(action==="user-data"){
+    const user={id:auth.account.id,username:auth.account.username,role:auth.account.role,must_change_credentials:auth.account.must_change_credentials,person_id:auth.account.person_id};
+    const [profileResult,ideasResult,messagesResult,bookmarksResult,preferencesResult]=await Promise.all([
+     auth.account.person_id?db.from("ebelu_people").select("name,role_title").eq("id",auth.account.person_id).maybeSingle():Promise.resolve({data:null,error:null}),
+     db.from("ebelu_user_ideas").select("id,title,details,status,created_at").eq("author_id",auth.account.id).order("created_at",{ascending:false}).limit(100),
+     db.from("ebelu_user_messages").select("id,title,message,message_type,is_read,created_at").eq("recipient_user_id",auth.account.id).order("created_at",{ascending:false}).limit(100),
+     db.from("ebelu_user_bookmarks").select("id,issue_id,article_url,article_title,created_at").eq("user_id",auth.account.id).order("created_at",{ascending:false}).limit(100),
+     db.from("ebelu_user_preferences").select("interests").eq("user_id",auth.account.id).maybeSingle()
+    ]);
+    const failed=[profileResult,ideasResult,messagesResult,bookmarksResult,preferencesResult].some((result:any)=>result.error);
+    if(failed){console.error("user-data load failed",{profile:profileResult.error,ideas:ideasResult.error,messages:messagesResult.error,bookmarks:bookmarksResult.error,preferences:preferencesResult.error});return json({error:"Dein Mitgliederbereich konnte nicht vollständig geladen werden."},500);}
+    return json({user,profile:profileResult.data||{name:auth.account.username,role_title:""},ideas:ideasResult.data||[],messages:messagesResult.data||[],bookmarks:bookmarksResult.data||[],interests:preferencesResult.data?.interests||[]});
+   }
    if(action==="user-logout"){await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
    if(action==="user-change-credentials"){
     const username=String(body.username||"").trim(),password=String(body.password||"");
