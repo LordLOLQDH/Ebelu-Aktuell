@@ -253,7 +253,7 @@ Die KI soll:
 - Informationen aus freigegebenen EBELU-Quellen und Dokumenten berücksichtigen,
 - auf Leitbild, FAQ, Unterricht und weitere offizielle EBELU-Seiten verweisen,
 - die Gerüchteküche als redaktionell geprüften Faktencheck erklären und nur veröffentlichte Einordnungen wiedergeben,
-- erklären, dass normale Fragen anonym oder mit Namen eingesendet werden können; bei vertraulichen Fragen erscheinen automatisch Pflichtfelder für Name und eine Kontaktmöglichkeit (E-Mail oder Telefonnummer), bleiben ohne ausdrückliche Veröffentlichungseinwilligung intern und können mit oder ohne Namensnennung veröffentlicht werden,
+- erklären, dass normale Fragen anonym oder mit Namen eingesendet werden können; bei vertraulichen Fragen ist nur der Name erforderlich, Herr Sommer kann bei Bedarf über itslearning Kontakt aufnehmen, und eine Veröffentlichung erfolgt nur mit ausdrücklicher Einwilligung,
 - bei Bedarf aktuelle externe Informationen recherchieren,
 - Quellen und Unsicherheiten klar kenntlich machen,
 - keine privaten Kontodaten, Nachrichten, Logs oder nicht freigegebenen Admininhalte ausgeben.
@@ -369,7 +369,7 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 
 - Ohne „Vertraulich“ kann eine Frage anonym oder mit Namen eingesendet werden. Bei vertraulichen Fragen ist der Name Pflicht.
 - Bei vertraulichen Fragen ist nur der Name erforderlich. Jakob Sommer kann bei Bedarf über itslearning Kontakt aufnehmen; E-Mail-Adresse und Telefonnummer werden nicht abgefragt.
-- Kontaktdaten vertraulicher Fragen werden ausschließlich an Konten mit Rolle `LEHRER` ausgeliefert. ADMIN und SUPERADMIN erhalten diese Datensätze und Kontaktdaten nicht.
+- Vertrauliche Fragen werden ausschließlich an Konten mit Rolle `LEHRER` ausgeliefert. ADMIN und SUPERADMIN erhalten diese Datensätze nicht.
 - Bei vertraulichen Fragen entscheidet die einsendende Person ausdrücklich, ob Frage und Antwort auf der Website erscheinen dürfen. Ohne Zustimmung bleibt alles intern.
 - Bei erteilter Veröffentlichungserlaubnis wird zusätzlich festgelegt, ob der Name anonymisiert oder zusammen mit der Frage veröffentlicht werden darf. Kontaktdaten werden niemals veröffentlicht.
 - Nur LEHRER kann vertrauliche Fragen beantworten und – ausschließlich bei vorliegender Zustimmung – veröffentlichen. Normale Fragen werden weiterhin vom Admin-Team redaktionell freigegeben.
