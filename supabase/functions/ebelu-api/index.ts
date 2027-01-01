@@ -257,8 +257,8 @@ Deno.serve(async(req)=>{
      db.from("ebelu_user_preferences").select("interests").eq("user_id",auth.account.id).maybeSingle()
     ]);
     const failed=[profileResult,ideasResult,messagesResult,bookmarksResult,preferencesResult].some((result:any)=>result.error);
-    if(failed){console.error("user-data load failed",{profile:profileResult.error,ideas:ideasResult.error,messages:messagesResult.error,bookmarks:bookmarksResult.error,preferences:preferencesResult.error});return json({error:"Dein Mitgliederbereich konnte nicht vollständig geladen werden."},500);}
-    return json({user,profile:profileResult.data||{name:auth.account.username,role_title:""},ideas:ideasResult.data||[],messages:messagesResult.data||[],bookmarks:bookmarksResult.data||[],interests:preferencesResult.data?.interests||[]});
+    if(failed)console.error("user-data partial load",{profile:profileResult.error?.message,ideas:ideasResult.error?.message,messages:messagesResult.error?.message,bookmarks:bookmarksResult.error?.message,preferences:preferencesResult.error?.message});
+    return json({user,profile:profileResult.data||{name:auth.account.username,role_title:""},ideas:ideasResult.error?[]:(ideasResult.data||[]),messages:messagesResult.error?[]:(messagesResult.data||[]),bookmarks:bookmarksResult.error?[]:(bookmarksResult.data||[]),interests:preferencesResult.error?[]:(preferencesResult.data?.interests||[])});
    }
    if(action==="user-logout"){await db.from("ebelu_user_sessions").delete().eq("id",auth.session.id);return json({success:true});}
    if(action==="user-change-credentials"){
