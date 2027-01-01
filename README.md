@@ -330,7 +330,7 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Gutschein- und Gutscheinanfrage-Funktionen.
 - Kontakt- und Bewerbungsformulare.
 - Gerüchteküche: anonyme oder namentliche Hinweise werden serverseitig gespeichert, redaktionell geprüft und erst mit einer Einstufung als wahr, falsch oder ungeklärt öffentlich angezeigt.
-- Frag Jakob: Jede Frage wird mit echtem Namen eingesendet. Vertrauliche Fragen erfordern eine E-Mail-Adresse oder Telefonnummer; nur LEHRER kann diese Kontaktdaten sehen. Die einsendende Person entscheidet ausdrücklich, ob die Frage samt Antwort veröffentlicht werden darf und ob der Name dabei anonymisiert wird. Ohne Zustimmung bleibt die Frage intern.
+- Frag Jakob: Normale Fragen können anonym oder mit Namen eingesendet werden. Vertrauliche Fragen erfordern Name und E-Mail-Adresse oder Telefonnummer (für Anruf, SMS oder WhatsApp); nur LEHRER kann diese Kontaktdaten sehen. Die einsendende Person entscheidet ausdrücklich, ob die Frage samt Antwort veröffentlicht werden darf und ob der Name dabei anonymisiert wird. Ohne Zustimmung bleibt die Frage intern.
 - Push-Benachrichtigungen und Dokumenten-Synchronisation als bestehende Adminfunktionen.
 - Moderations- und Veröffentlichungsaktionen für die Gerüchteküche sowie die redaktionelle Freigabe von Antworten bei „Frag Jakob“.
 
@@ -367,7 +367,7 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 
 ## Frag Jakob – Rollen und Vertraulichkeit
 
-- Jede Einsendung erfordert einen Namen; eine anonyme Einsendung ohne Namen ist nicht möglich.
+- Ohne „Vertraulich“ kann eine Frage anonym oder mit Namen eingesendet werden. Bei vertraulichen Fragen ist der Name Pflicht.
 - Bei vertraulichen Fragen ist mindestens eine Kontaktmöglichkeit (E-Mail oder Telefonnummer) Pflicht, damit Jakob Sommer persönlich antworten kann.
 - Kontaktdaten vertraulicher Fragen werden ausschließlich an Konten mit Rolle `LEHRER` ausgeliefert. ADMIN und SUPERADMIN erhalten diese Datensätze und Kontaktdaten nicht.
 - Bei vertraulichen Fragen entscheidet die einsendende Person ausdrücklich, ob Frage und Antwort auf der Website erscheinen dürfen. Ohne Zustimmung bleibt alles intern.
