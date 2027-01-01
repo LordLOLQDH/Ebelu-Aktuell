@@ -35,9 +35,7 @@ function setupPublicForm(kind){
   const isConfidential=!!confidential?.checked;
   const named=isConfidential||form.querySelector('input[name="'+identityName+'"]:checked')?.value==="named";
   const author_name=named?nameInput.value.trim():"";
-  const contactValue=contactMethod?.value.trim()||"";
-  const contact_email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactValue)?contactValue.toLowerCase():"";
-  const contact_phone=contactValue&&!contact_email?contactValue:"";
+  const contact_email="",contact_phone="";
   const allow_publication=isConfidential&&form.querySelector('input[name="'+publicationName+'"]:checked')?.value==="yes";
   const publish_anonymously=allow_publication?form.querySelector('input[name="jakob-publish-identity"]:checked')?.value!=="named":true;
   if(named&&author_name.length<2){feedback.textContent="Bitte gib deinen Namen mit mindestens 2 Zeichen ein.";nameInput.focus();return}
