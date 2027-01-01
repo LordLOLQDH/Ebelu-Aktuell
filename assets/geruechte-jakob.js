@@ -20,7 +20,7 @@ function setupPublicForm(kind){
   const named=form.querySelector('input[name="'+identityName+'"]:checked')?.value==="named";
   const allow=form.querySelector('input[name="'+publicationName+'"]:checked')?.value==="yes";
   if(identityWrap)identityWrap.hidden=active;
-  if(nameWrap)nameWrap.hidden=active?!true:!named;
+  if(nameWrap)nameWrap.hidden=!active&&!named;
   nameInput.required=active||named;
   if(options)options.hidden=!active;
   if(contact)contact.hidden=!active;
