@@ -13,21 +13,21 @@ function setupPublicForm(kind){
   form.addEventListener("submit",async e=>{e.preventDefault();if(!form.reportValidity())return;const named=form.querySelector('input[name="'+identityName+'"]:checked')?.value==="named",author_name=named?nameInput.value.trim():"";if(named&&author_name.length<2){feedback.textContent="Bitte gib einen Namen mit mindestens 2 Zeichen ein.";return}submit.disabled=true;feedback.textContent="Wird an die Redaktion gesendet …";try{const result=await call("geruechte-submit",{text:textInput.value.trim(),author_name,is_anonymous:!named});form.reset();nameWrap.hidden=true;nameInput.required=false;feedback.textContent=result.message||"Danke! Deine Einsendung ist angekommen und wird geprüft."}catch(err){feedback.textContent=err.message}finally{submit.disabled=false}});
   return;
  }
- const confidential=$("#jakob-confidential"),options=$("#jakob-confidential-options"),contact=$("#jakob-contact-fields"),publication=$("#jakob-publication-details"),email=$("#jakob-contact-email"),phone=$("#jakob-contact-phone");
- const sync=()=>{const active=!!confidential?.checked,allow=form.querySelector('input[name="jakob-publication"]:checked')?.value==="yes";if(options)options.hidden=!active;if(contact)contact.hidden=!active;if(email)email.disabled=!active;if(phone)phone.disabled=!active;if(publication)publication.hidden=!(active&&allow)};
+ const confidential=$("#jakob-confidential"),identityWrap=$("#jakob-identity-wrap"),nameWrap=$("#jakob-name-wrap"),options=$("#jakob-confidential-options"),contact=$("#jakob-contact-fields"),publication=$("#jakob-publication-details"),email=$("#jakob-contact-email"),phone=$("#jakob-contact-phone");
+ const identityName="jakob-identity";
+ const sync=()=>{const active=!!confidential?.checked,named=form.querySelector('input[name="'+identityName+'"]:checked')?.value==="named",allow=form.querySelector('input[name="jakob-publication"]:checked')?.value==="yes";if(identityWrap)identityWrap.hidden=active;if(nameWrap)nameWrap.hidden=!active&&!named;nameInput.required=active||named;if(options)options.hidden=!active;if(contact)contact.hidden=!active;if(email){email.disabled=!active;email.required=false}if(phone){phone.disabled=!active;phone.required=false}if(publication)publication.hidden=!(active&&allow)};
  confidential?.addEventListener("change",sync);
- form.querySelectorAll('input[name="jakob-publication"]').forEach(r=>r.addEventListener("change",sync));
+ form.querySelectorAll('input[name="'+identityName+'"],input[name="jakob-publication"]').forEach(r=>r.addEventListener("change",sync));
  sync();
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(!form.reportValidity())return;
-  const isConfidential=!!confidential?.checked,contact_email=email?.value.trim()||"",contact_phone=phone?.value.trim()||"";
+  const isConfidential=!!confidential?.checked,named=isConfidential||form.querySelector('input[name="'+identityName+'"]:checked')?.value==="named",isAnonymous=!isConfidential&&!named,author_name=named?nameInput.value.trim():"",contact_email=email?.value.trim()||"",contact_phone=phone?.value.trim()||"";
   const allow_publication=isConfidential&&form.querySelector('input[name="jakob-publication"]:checked')?.value==="yes";
   const publish_anonymously=allow_publication?form.querySelector('input[name="jakob-publish-identity"]:checked')?.value!=="named":true;
-  const author_name=nameInput.value.trim();
-  if(author_name.length<2){feedback.textContent="Bitte gib deinen Namen an.";return}
-  if(isConfidential&&!contact_email&&!contact_phone){feedback.textContent="Bei einer vertraulichen Frage brauchst du eine E-Mail-Adresse oder Telefonnummer, damit Herr Sommer dir antworten kann.";return}
-  submit.disabled=true;feedback.textContent="Wird sicher an Herrn Sommer übermittelt …";
-  try{const result=await call("jakob-submit",{question:textInput.value.trim(),author_name,is_anonymous:false,is_confidential:isConfidential,contact_email,contact_phone,allow_publication,publish_anonymously});form.reset();sync();feedback.textContent=result.message||"Danke! Deine Frage wurde sicher übermittelt."}
+  if(named&&author_name.length<2){feedback.textContent="Bitte gib deinen Namen mit mindestens 2 Zeichen ein.";return}
+  if(isConfidential&&!contact_email&&!contact_phone){feedback.textContent="Bitte gib eine E-Mail-Adresse oder Telefonnummer für Anruf, SMS oder WhatsApp an.";return}
+  submit.disabled=true;feedback.textContent=isConfidential?"Wird vertraulich an Herrn Sommer übermittelt …":"Wird an die Redaktion gesendet …";
+  try{const result=await call("jakob-submit",{question:textInput.value.trim(),author_name,is_anonymous:isAnonymous,is_confidential:isConfidential,contact_email,contact_phone,allow_publication,publish_anonymously});form.reset();sync();feedback.textContent=result.message||"Danke! Deine Frage wurde sicher übermittelt."}
   catch(err){feedback.textContent=err.message}
   finally{submit.disabled=false}
  });
