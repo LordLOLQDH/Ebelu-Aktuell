@@ -372,6 +372,6 @@ Die folgenden Punkte beschreiben den Stand der im Repository vorhandenen Impleme
 - Vertrauliche Fragen werden ausschließlich an Konten mit Rolle `LEHRER` ausgeliefert. ADMIN und SUPERADMIN erhalten diese Datensätze nicht.
 - Bei vertraulichen Fragen entscheidet die einsendende Person ausdrücklich, ob Frage und Antwort auf der Website erscheinen dürfen. Ohne Zustimmung bleibt alles intern.
 - Bei erteilter Veröffentlichungserlaubnis wird zusätzlich festgelegt, ob der Name anonymisiert oder zusammen mit der Frage veröffentlicht werden darf. Kontaktdaten werden niemals veröffentlicht.
-- Nur LEHRER kann vertrauliche Fragen beantworten und – ausschließlich bei vorliegender Zustimmung – veröffentlichen. Normale Fragen werden weiterhin vom Admin-Team redaktionell freigegeben.
+- Nur das mit Jakob Sommer verknüpfte LEHRER-Konto kann vertrauliche Fragen beantworten und – ausschließlich bei vorliegender Zustimmung – veröffentlichen. Normale Fragen werden weiterhin vom Admin-Team redaktionell freigegeben.
 - Die Einwilligungsfelder `allow_publication` und `publish_anonymously` werden in `ebelu_jakob_questions` gespeichert. Ältere Kontaktfelder bleiben aus Kompatibilitätsgründen vorhanden, werden im aktuellen Formular aber nicht abgefragt.
 - Frag-Jakob-Fragen werden beim Entfernen endgültig aus der Datenbank gelöscht; es gibt keine wiederherstellbaren Soft-Deletes.
