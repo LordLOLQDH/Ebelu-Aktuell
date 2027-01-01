@@ -23,8 +23,8 @@ function setupPublicForm(kind){
   if(nameWrap)nameWrap.hidden=!active&&!named;
   nameInput.required=active||named;
   if(options)options.hidden=!active;
-  if(contact)contact.hidden=!active;
-  if(contactMethod){contactMethod.disabled=!active;contactMethod.required=active}
+  if(contact)contact.hidden=true;
+  if(contactMethod){contactMethod.disabled=true;contactMethod.required=false}
   if(publication)publication.hidden=!(active&&allow);
  };
  confidential?.addEventListener("change",sync);
@@ -41,8 +41,6 @@ function setupPublicForm(kind){
   const allow_publication=isConfidential&&form.querySelector('input[name="'+publicationName+'"]:checked')?.value==="yes";
   const publish_anonymously=allow_publication?form.querySelector('input[name="jakob-publish-identity"]:checked')?.value!=="named":true;
   if(named&&author_name.length<2){feedback.textContent="Bitte gib deinen Namen mit mindestens 2 Zeichen ein.";nameInput.focus();return}
-  if(isConfidential&&!contactValue){feedback.textContent="Bitte gib eine E-Mail-Adresse oder Telefonnummer an.";contactMethod?.focus();return}
-  if(isConfidential&&contactValue.includes("@")&&!contact_email){feedback.textContent="Bitte gib eine gültige E-Mail-Adresse oder Telefonnummer ein.";contactMethod?.focus();return}
   submit.disabled=true;feedback.textContent=isConfidential?"Wird vertraulich an Herrn Sommer übermittelt …":"Wird an die Redaktion gesendet …";
   try{
    const result=await call("jakob-submit",{question:textInput.value.trim(),author_name,is_anonymous:!named,is_confidential:isConfidential,contact_email,contact_phone,allow_publication,publish_anonymously});
